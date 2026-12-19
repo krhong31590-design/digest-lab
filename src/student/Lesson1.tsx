@@ -418,7 +418,10 @@ function StepMeal({ onNext }: { onNext: () => void }) {
               })}
               <label>이 급식 메뉴가 소화·흡수되어 우리 몸에서 쓰이는 과정을 한 문장으로 쓰세요. (15자 이상)</label>
               <textarea value={mealWhy} onChange={e => setMealWhy(e.target.value)} />
-              <button disabled={!itemNutFilled || !item.nutrients.every(n => startOrgan[n] === ORGANS.find(o => DIGESTS[n][o])) || !minChars(mealWhy, 15)} onClick={submitFinal}>최종 제출</button>
+              <button disabled={!itemNutFilled || !minChars(mealWhy, 15)} onClick={submitFinal}>최종 제출</button>
+              {(!minChars(mealWhy, 15) || !itemNutFilled) && (
+                <p className="small">15자 이상 쓰면 최종 제출 버튼이 활성화됩니다. (현재 {mealWhy.trim().length}자{!itemNutFilled ? ' · 영양소마다 소화가 시작되는 기관도 선택하세요' : ''})</p>
+              )}
             </>
           )}
         </div>
