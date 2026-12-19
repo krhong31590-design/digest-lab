@@ -53,7 +53,8 @@ function StepPredict() {
       <label>아밀레이스가 가장 활발하게 작용할 것 같은 온도를 고르세요.</label>
       <div className="row">{TEMPS.map(t => <button key={t} className={optTemp === t ? '' : 'ghost'} disabled={done} onClick={() => setOptTemp(t)}>{t}℃</button>)}</div>
       <label>내 예측(가설)을 근거와 함께 쓰세요. (20자 이상)</label>
-      <textarea value={hypo} onChange={e => setHypo(e.target.value)} disabled={done} placeholder="예: 사람의 체온과 비슷한 37℃에서 아밀레이스가 가장 활발하게 작용할 것이다. 왜냐하면…" />
+      <textarea value={hypo} onChange={e => setHypo(e.target.value)} disabled={done} placeholder="(힌트: 체온, 37℃, 아밀레이스, 활발, 변성)" />
+      <p className="small" style={{ marginTop: 4 }}>현재 {hypo.trim().length}자 · 20자 이상 입력하면 제출할 수 있어요.</p>
       {!done
         ? <button disabled={!controlsOk || optTemp < 0 || !minChars(hypo, 20)} onClick={async () => { await save('predict_enzyme', { iv, controls, optTemp, hypo, optTempCorrect: optTemp === 37 }); setDone(true); }}>예측 제출하고 시뮬레이션 열기</button>
         : <p className="ok">예측이 저장되었습니다. 이제 시뮬레이션으로 확인해 보세요.</p>}
@@ -203,6 +204,7 @@ function StepReflect() {
       ))}
       <label>내 시행 번호(예: 시행 2, 시행 4)를 근거로 들어, 온도·pH·효소 양이 아밀레이스의 작용에 어떤 영향을 주는지 쓰세요. (30자 이상)</label>
       <textarea value={concl} onChange={e => setConcl(e.target.value)} disabled={done} />
+      <p className="small" style={{ marginTop: 4 }}>현재 {concl.trim().length}자 · 30자 이상 입력하면 제출할 수 있어요.</p>
       {!done
         ? <button disabled={best < 0 || q1 < 0 || q2 < 0 || !minChars(concl, 30)} onClick={async () => {
           const bestRun = runs.find(r => r.n === best)!;
@@ -267,7 +269,8 @@ function StepReal() {
           <div key={t}><button className={checks.includes(t) ? '' : 'ghost'} disabled={planDone} onClick={() => setChecks(checks.includes(t) ? checks.filter(x => x !== t) : [...checks, t])}>{checks.includes(t) ? '✔ ' : ''}{t}</button></div>
         ))}
         <label>실제 실험 결과가 시뮬레이션과 똑같이 나오지 않을 수 있는 까닭은? (15자 이상)</label>
-        <textarea value={diff} onChange={e => setDiff(e.target.value)} disabled={planDone} placeholder="예: 실제 실험에서는 온도를 정확히 유지하기 어렵고, 녹말 용액의 농도나 효소의 활성이 시뮬레이션과 다를 수 있다." />
+        <textarea value={diff} onChange={e => setDiff(e.target.value)} disabled={planDone} placeholder="(힌트: 온도 유지, 농도, 효소 활성, 오차)" />
+        <p className="small" style={{ marginTop: 4 }}>현재 {diff.trim().length}자 · 15자 이상 입력하면 제출할 수 있어요.</p>
         {!planDone
           ? <button disabled={checks.length === 0 || !minChars(diff, 15)} onClick={async () => { await save('real_plan', { groupCode: gc.trim(), controls: checks, diff }); setPlanDone(true); }}>설계 제출</button>
           : <p className="ok">제출 완료 (모둠 코드: {plan?.payload.groupCode})</p>}
