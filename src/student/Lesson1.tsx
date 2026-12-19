@@ -4,6 +4,7 @@ import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRO
 import type { Nutrient, Organ } from '../science/model';
 import { CELL_FEEDBACK, QUIZ, quizScore } from '../science/content';
 import { NutrientDoodle, DOODLE_CAPTION } from '../science/doodles';
+import { DigestiveDiagram } from './DigestiveDiagram';
 import { minChars } from '../ui';
 
 const ORDER_KEY = ['mouth', 'esophagus', 'stomach', 'small', 'large', 'anus'] as const;
@@ -43,47 +44,59 @@ function StepOrder({ onNext }: { onNext: () => void }) {
     <div className="card">
       <h3>1단계 · 음식물이 지나가는 순서</h3>
       <p>기관을 <b>음식물이 지나가는 순서대로</b> 클릭하세요. 잘못 눌렀다면 <b>다시 눌러 취소</b>하거나 아래에서 고친 뒤 다시 고르면 됩니다.</p>
-      <div className="row">
-        {SHUFFLED.map(k => {
-          const order = picked.indexOf(k);
-          return (
-            <button key={k} className={order >= 0 ? '' : 'ghost'} disabled={locked || (picked.length === 6 && order < 0)} onClick={() => toggle(k)}>
-              {order >= 0 ? `${order + 1}. ${ORDER_LABEL[k]} ✓` : ORDER_LABEL[k]}
-            </button>
-          );
-        })}
+      <div className="order-layout">
+        <figure className="order-figure">
+          <DigestiveDiagram />
+          <figcaption>
+            <b>사람의 소화계</b>
+            소화관: 입 → 식도 → 위 → 소장 → 대장 → 항문<br />
+            소화 보조 기관: 침샘 · 간 · 쓸개 · 이자
+          </figcaption>
+        </figure>
+        <div className="order-main">
+          <div className="row">
+            {SHUFFLED.map(k => {
+              const order = picked.indexOf(k);
+              return (
+                <button key={k} className={order >= 0 ? '' : 'ghost'} disabled={locked || (picked.length === 6 && order < 0)} onClick={() => toggle(k)}>
+                  {order >= 0 ? `${order + 1}. ${ORDER_LABEL[k]} ✓` : ORDER_LABEL[k]}
+                </button>
+              );
+            })}
+          </div>
+          <p>내가 고른 순서: {picked.length ? picked.map(k => ORDER_LABEL[k]).join(' → ') : '(없음)'}</p>
+          {picked.length > 0 && !locked && (
+            <div className="row" style={{ marginBottom: 8 }}>
+              <span className="small">고친 순서:</span>
+              {picked.map((k, i) => (
+                <button key={k} className="ghost sm" onClick={() => remove(k)} title="눌러서 빼기">{i + 1}. {ORDER_LABEL[k]} ×</button>
+              ))}
+              <button className="ghost sm" onClick={clearAll}>전체 지우기</button>
+            </div>
+          )}
+          {all && !checked && <button onClick={() => setChecked(true)}>확인</button>}
+          {checked && (
+            <div className={correct ? 'ok' : 'bad'}>
+              {correct ? '✔ 순서가 맞습니다! 소장 → 대장 순서까지 정확합니다.' : '✘ 순서가 맞지 않습니다. 옆의 소화계 그림을 참고해 위 기관을 눌러 빼거나 고친 순서에서 ×를 눌러 다시 배열해 보세요.'}
+              {!correct && <div><button className="ghost" onClick={retry}>전체 지우고 다시 하기</button></div>}
+            </div>
+          )}
+          {correct && !done && (
+            <>
+              <div className="note">침샘·간·쓸개·이자는 소화관을 지나지 않지만 소화액을 만들거나 보내는 <b>소화 보조 기관</b>입니다. (쓸개는 간에서 만든 쓸개즙을 저장했다가 내보냅니다.)</div>
+              <label>소장이 소화관에서 가장 긴 까닭은 무엇일까요? (15자 이상)</label>
+              <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="(힌트: 길다, 충분히, 시간, 흡수)" />
+              <button disabled={!minChars(reason, 15)} onClick={submit}>제출</button>
+            </>
+          )}
+          {done && (
+            <div className="note good">
+              <b>1단계 제출 완료!</b> 이제 2단계(소화 예측·시뮬레이션)로 넘어가세요.{' '}
+              <button className="sm" onClick={onNext}>2단계로 이동</button>
+            </div>
+          )}
+        </div>
       </div>
-      <p>내가 고른 순서: {picked.length ? picked.map(k => ORDER_LABEL[k]).join(' → ') : '(없음)'}</p>
-      {picked.length > 0 && !locked && (
-        <div className="row" style={{ marginBottom: 8 }}>
-          <span className="small">고친 순서:</span>
-          {picked.map((k, i) => (
-            <button key={k} className="ghost sm" onClick={() => remove(k)} title="눌러서 빼기">{i + 1}. {ORDER_LABEL[k]} ×</button>
-          ))}
-          <button className="ghost sm" onClick={clearAll}>전체 지우기</button>
-        </div>
-      )}
-      {all && !checked && <button onClick={() => setChecked(true)}>확인</button>}
-      {checked && (
-        <div className={correct ? 'ok' : 'bad'}>
-          {correct ? '✔ 순서가 맞습니다! 소장 → 대장 순서까지 정확합니다.' : '✘ 순서가 맞지 않습니다. 위 기관을 눌러 빼거나 고친 순서에서 ×를 눌러 다시 배열해 보세요.'}
-          {!correct && <div><button className="ghost" onClick={retry}>전체 지우고 다시 하기</button></div>}
-        </div>
-      )}
-      {correct && !done && (
-        <>
-          <div className="note">쓸개와 이자는 소화관을 지나지 않지만 소화액을 보내는 <b>소화 보조 기관</b>입니다.</div>
-          <label>소장이 소화관에서 가장 긴 까닭은 무엇일까요? (15자 이상)</label>
-          <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="(힌트: 길다, 충분히, 시간, 흡수)" />
-          <button disabled={!minChars(reason, 15)} onClick={submit}>제출</button>
-        </>
-      )}
-      {done && (
-        <div className="note good">
-          <b>1단계 제출 완료!</b> 이제 2단계(소화 예측·시뮬레이션)로 넘어가세요.{' '}
-          <button className="sm" onClick={onNext}>2단계로 이동</button>
-        </div>
-      )}
     </div>
   );
 }
