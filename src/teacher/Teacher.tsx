@@ -251,7 +251,7 @@ function Dash({ students, recs, groups }: { students: Student[]; recs: RecordRow
             {students.map(s => {
               const rs = byStu(s.id); const st = simStats(rs);
               return (
-                <tr key={s.id}><td>{s.number}</td><td>{s.name}</td>
+                <tr key={s.id}><td>{s.number}</td><td className="nowrap">{s.name}</td>
                   {STEPS.map(step => <td key={step.key}><span className={`dot ${step.check(rs) ? 'done' : ''}`} /></td>)}
                   <td>{st.runs}</td><td className={st.runs && st.controlled < st.runs ? 'warn' : ''}>{st.controlled}</td><td>{st.predHit}</td>
                   <td><b>{Math.round(100 * progress(rs) / STEPS.length)}%</b></td></tr>
@@ -582,7 +582,7 @@ function QuizStats({ students, recs }: { students: Student[]; recs: RecordRow[] 
             <tbody>
               {rows.map(({ s, r }) => (
                 <tr key={s.id}>
-                  <td>{s.number}</td><td>{s.name}</td>
+                  <td>{s.number}</td><td className="nowrap">{s.name}</td>
                   <td>{r ? <b>{r.payload.score}/{r.payload.total}</b> : <span className="small">미응시</span>}</td>
                   <td>{r ? ((r.payload.wrongTags?.length ? r.payload.wrongTags : ['없음(모두 정답)']).map((t: string) => <span key={t} className="chip">{t}</span>)) : '—'}</td>
                 </tr>

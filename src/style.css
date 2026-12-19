@@ -98,6 +98,7 @@ th,td{border-bottom:1px solid var(--hairline);padding:10px 12px;text-align:cente
 tr:last-child th,tr:last-child td{border-bottom:none}
 thead th,th{background:#fafafa;font-size:13px;font-weight:600;color:var(--ink-secondary);letter-spacing:0}
 .left td,.left th{text-align:left}
+.nowrap{white-space:nowrap;word-break:keep-all}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
 .tablewrap table{min-width:520px}
 
