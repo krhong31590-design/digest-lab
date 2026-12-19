@@ -66,6 +66,11 @@ function StepPredict() {
 function StepSim() {
   const { records, save } = useStudent();
   const runs = useMemo(() => records.filter(r => r.kind === 'sim_run').map(r => r.payload as any), [records]);
+  const predEnz = [...records].reverse().find(r => r.kind === 'predict_enzyme');
+  const hypo = predEnz?.payload?.hypo as string | undefined;
+  const hypoIv = predEnz?.payload?.iv as Variable | undefined;
+  const hypoControls = (predEnz?.payload?.controls ?? []) as Variable[];
+  const hypoOptTemp = predEnz?.payload?.optTemp as number | undefined;
   const [c, setC] = useState<Cond>({ ...BASE });
   const [pred, setPred] = useState<number | null>(null);
   const [reveal, setReveal] = useState<any>(null);
@@ -75,7 +80,7 @@ function StepSim() {
   const left = MAX_RUNS - runs.length;
 
   async function run() {
-    if (pred === null || left <= 0) return;
+    if (pred === null || left <= 0 || !predEnz) return;
     const rem = starchRemaining(c);
     const payload = {
       cond: c, predicted: pred, observed: degOf(rem), remaining: rem,
@@ -97,6 +102,32 @@ function StepSim() {
     <>
       <div className="card">
         <h3>2단계 · 가상 실험실 (시행 {runs.length}/{MAX_RUNS}회)</h3>
+        {predEnz ? (
+          <div className="note info">
+            <div className="eyebrow">1단계에서 세운 내 가설</div>
+            <div style={{ fontWeight: 600, color: 'var(--ink)', margin: '4px 0' }}>“{hypo}”</div>
+            <div className="row">
+              {hypoIv && <span className="chip blue">바꿀 변인: {VAR_LABEL[hypoIv]}</span>}
+              {hypoControls.length > 0 && <span className="chip">통제변인: {hypoControls.map(v => VAR_LABEL[v]).join(', ')}</span>}
+              {hypoOptTemp != null && <span className="chip green">예상 최적 온도: {hypoOptTemp}℃</span>}
+            </div>
+            <div style={{ marginTop: 6 }}>
+              <b>가설을 확인하려면?</b>{' '}
+              {hypoIv === 'temp' && '온도만 바꾸고 pH·아밀레이스 양·반응 시간은 같게 유지하면서 여러 온도에서 시행해 비교하세요.'}
+              {hypoIv === 'ph' && 'pH만 바꾸고 온도·아밀레이스 양·반응 시간은 같게 유지하면서 여러 pH에서 시행해 비교하세요.'}
+              {hypoIv === 'enz' && '아밀레이스 양만 바꾸고 온도·pH·반응 시간은 같게 유지하면서 여러 양에서 시행해 비교하세요.'}
+              {hypoOptTemp != null && <> 예상 최적 온도({hypoOptTemp}℃)와 다른 온도에서의 결과도 비교해 보세요.</>}
+              {hypoOptTemp != null && TEMPS.includes(hypoOptTemp) && (
+                <>
+                  {' '}
+                  <button className="ghost sm" onClick={() => { setC({ ...c, temp: hypoOptTemp }); setReveal(null); }}>예측한 {hypoOptTemp}℃로 조건 맞추기</button>
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="note warnbox">1단계에서 <b>예측(가설)</b>을 먼저 작성·제출하면 그 가설이 여기에 표시되고, 가설을 확인하는 실험을 할 수 있습니다.</div>
+        )}
         <p className="note">🔬 <b>자원 제한</b>: 시약과 시간이 정해져 있어 시뮬레이션은 최대 {MAX_RUNS}회만 시행할 수 있습니다. 시행 전에 반드시 <b>예측</b>해야 합니다.</p>
         {sel('온도 (시험관을 담근 물의 온도)', TEMPS, c.temp, v => setC({ ...c, temp: v }), v => `${v}℃`)}
         {sel('pH (녹말 용액에 섞은 용액)', PHS, c.ph, v => setC({ ...c, ph: v }), v => `pH ${v}`)}
@@ -113,8 +144,9 @@ function StepSim() {
             <label>시행 전 예측: 이 조건에서 녹말은 얼마나 분해될까요?</label>
             <div className="row">{DEG.map((d, i) => <button key={d} className={pred === i ? '' : 'ghost'} onClick={() => { setPred(i); setReveal(null); }}>{d}</button>)}</div>
             <div className="row" style={{ marginTop: 10 }}>
-              <button disabled={pred === null} onClick={run}>시행하기 (1회 소모)</button>
+              <button disabled={pred === null || !predEnz} onClick={run}>시행하기 (1회 소모)</button>
               <span className="small">남은 시행 {left}회</span>
+              {!predEnz && <span className="small">1단계에서 예측(가설)을 먼저 제출하세요.</span>}
             </div>
           </>
         ) : <p className="warn">시행 횟수를 모두 사용했습니다. 아래 결과를 해석하세요.</p>}
