@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStudent, has } from './context';
 import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRODUCT, tractProfile } from '../science/model';
 import type { Nutrient, Organ } from '../science/model';
+import { CELL_FEEDBACK, QUIZ, quizScore } from '../science/content';
 import { minChars } from '../ui';
 
 const ORDER_KEY = ['mouth', 'esophagus', 'stomach', 'small', 'large', 'anus'] as const;
@@ -67,7 +68,7 @@ function StageBar({ n, organ }: { n: Nutrient; organ: Organ }) {
   const bar = (label: string, v: number, color: string) => (
     <div className="row" style={{ margin: '4px 0' }}>
       <span style={{ width: 230 }}>{label}</span>
-      <div style={{ flex: 1, background: '#e7eeea', height: 18, borderRadius: 9 }}>
+      <div style={{ flex: 1, background: '#f1efec', height: 18, borderRadius: 9 }}>
         <div style={{ width: `${v * 100}%`, background: color, height: 18, borderRadius: 9 }} />
       </div>
       <span style={{ width: 48, textAlign: 'right' }}>{Math.round(v * 100)}%</span>
@@ -149,7 +150,7 @@ function StepTract() {
             {NUTRIENTS.every(n => simStep[n] === 'small') && <button className="ghost" onClick={() => setSimmed(true)}>관찰 마치기</button>}
           </div>
           {NUTRIENTS.map(n => (
-            <div key={n} className="card" style={{ background: '#fbfdfc' }}>
+            <div key={n} className="card-soft">
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <b><Molecule n={n} /> {NUTRIENT_LABEL[n]}</b>
                 <span className="chip">{simStep[n] === 'none' ? '아직 통과 전' : `${ORGAN_LABEL[simStep[n] as Organ]} 통과 후`}</span>
@@ -185,7 +186,21 @@ function StepTract() {
               ))}
             </tbody>
           </table>
-          {mismatches.length > 0 && <div className="note">다른 칸: {mismatches.map(m => `${NUTRIENT_LABEL[m.n]}·${ORGAN_LABEL[m.o]}`).join(', ')}</div>}
+          {mismatches.length > 0 && (
+            <div className="note warnbox">
+              <b>내 예측과 달랐던 칸을 짚어 봅시다</b>
+              {mismatches.map(m => {
+                const my = !!grid[key(m.n, m.o)], real = DIGESTS[m.n][m.o];
+                return (
+                  <div key={key(m.n, m.o)} style={{ marginTop: 6 }}>
+                    <b>{NUTRIENT_LABEL[m.n]} · {ORGAN_LABEL[m.o]}</b> — 나는 ‘{my ? '소화된다' : '소화되지 않는다'}’라고 예측, 실제는 ‘{real ? '소화된다' : '소화되지 않는다'}’.
+                    {' '}{CELL_FEEDBACK[m.n][m.o]}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {mismatches.length === 0 && <div className="note good">9칸을 모두 정확하게 예측했습니다! 이제 왜 그런지 효소의 관점에서 설명해 보세요.</div>}
           {!expDone ? (
             <>
               <label>{mismatches.length ? '예측과 달랐던 칸 하나를 골라, 왜 그렇게 생각했는지와 실제로 어떤 소화액(효소)이 작용하는지 쓰세요. (20자 이상)' : '모두 맞혔습니다! 지방이 입과 위에서 소화되지 않는 까닭을 효소의 관점에서 쓰세요. (20자 이상)'}</label>
@@ -311,11 +326,77 @@ function StepMeal() {
   );
 }
 
+/* ---------- 4. 개념 확인 (오개념 점검) ---------- */
+function StepQuiz() {
+  const { records, save } = useStudent();
+  const saved = [...records].reverse().find(r => r.kind === 'concept_check');
+  const [answers, setAnswers] = useState<Record<string, number>>(saved?.payload.answers ?? {});
+  const [submitted, setSubmitted] = useState(!!saved);
+  const allDone = QUIZ.every(q => q.id in answers);
+  const score = quizScore(answers);
+  const wrong = QUIZ.filter(q => q.id in answers && answers[q.id] !== q.answer);
+
+  async function submit() {
+    await save('concept_check', { answers, score, total: QUIZ.length, wrongTags: wrong.map(q => q.tag) });
+    setSubmitted(true);
+  }
+  async function retry() { setAnswers({}); setSubmitted(false); }
+
+  return (
+    <div className="card">
+      <h3>개념 확인 · 헷갈리기 쉬운 것 점검</h3>
+      <p>1차시에서 배운 내용을 바탕으로 6문항에 답하세요. 제출하면 문항별 설명을 확인할 수 있습니다.</p>
+      {QUIZ.map((q, qi) => {
+        const chosen = answers[q.id];
+        return (
+          <div key={q.id} className="card-soft">
+            <b>{qi + 1}. {q.question}</b>
+            {q.options.map((opt, oi) => {
+              const cls = submitted
+                ? (oi === q.answer ? 'opt correct' : oi === chosen ? 'opt wrong' : 'opt')
+                : (chosen === oi ? 'opt sel' : 'opt');
+              return (
+                <button key={oi} className={cls} disabled={submitted} onClick={() => setAnswers({ ...answers, [q.id]: oi })}>
+                  {['①', '②', '③', '④'][oi]} {opt}
+                </button>
+              );
+            })}
+            {submitted && (
+              <div className={chosen === q.answer ? 'note good' : 'note warnbox'}>
+                <b>{chosen === q.answer ? '✔ 정답' : `✘ 오답 · 정답은 ${['①', '②', '③', '④'][q.answer]}`}</b> — {q.explanation}
+                <span className="chip" style={{ marginLeft: 6 }}>{q.tag}</span>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {!submitted ? (
+        <>
+          <button disabled={!allDone} onClick={submit}>개념 확인 제출</button>
+          {!allDone && <span className="small"> 모든 문항에 답하세요.</span>}
+        </>
+      ) : (
+        <>
+          <p className="ok">점수: {score}/{QUIZ.length}</p>
+          {wrong.length > 0 ? (
+            <div className="note warnbox">
+              <b>다시 볼 개념:</b> {wrong.map(q => q.tag).join(', ')} — 위의 해설을 읽고 ‘다시 풀기’로 한 번 더 확인해 보세요.
+            </div>
+          ) : (
+            <div className="note good">모든 문항을 맞혔습니다. 2차시 효소 실험에서도 오늘 배운 개념을 활용해 보세요.</div>
+          )}
+          <button className="ghost" onClick={retry}>다시 풀기</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Lesson1() {
   const { records } = useStudent();
   const [step, setStep] = useState(0);
-  const steps = ['소화관 순서', '소화 예측·시뮬레이션', '급식 적용'];
-  const flags = [has(records, 'order'), has(records, 'explain_tract'), has(records, 'meal')];
+  const steps = ['소화관 순서', '소화 예측·시뮬레이션', '급식 적용', '개념 확인'];
+  const flags = [has(records, 'order'), has(records, 'explain_tract'), has(records, 'meal'), has(records, 'concept_check')];
   return (
     <>
       <div className="tabs">
@@ -324,6 +405,7 @@ export default function Lesson1() {
       {step === 0 && <StepOrder />}
       {step === 1 && <StepTract />}
       {step === 2 && <StepMeal />}
+      {step === 3 && <StepQuiz />}
     </>
   );
 }

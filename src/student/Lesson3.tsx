@@ -71,7 +71,8 @@ function StepCompare() {
       <label>전체적으로 시뮬레이션과 실제 실험은 어땠나요?</label>
       <div className="row">{[['일치', '대체로 일치했다'], ['partial', '일부는 같고 일부는 달랐다'], ['diff', '많이 달랐다']].map(([k, v]) => <button key={k} className={judge === k ? '' : 'ghost'} disabled={done} onClick={() => setJudge(k)}>{v}</button>)}</div>
       <label>차이가 났다면 그 까닭으로 생각하는 것을 모두 고르세요.</label>
-      {REASONS.map(r => <div key={r}><button className={reasons.includes(r) ? '' : 'ghost'} disabled={done} onClick={() => setReasons(reasons.includes(r) ? reasons.filter(x => x !== r) : [...reasons, r])}>{reasons.includes(r) ? '✔ ' : ''}{r}</button></div>)}
+      {REASONS.map(r => <button key={r} className={reasons.includes(r) ? 'opt sel' : 'opt'} disabled={done} onClick={() => setReasons(reasons.includes(r) ? reasons.filter(x => x !== r) : [...reasons, r])}>{reasons.includes(r) ? '✔ ' : '☐ '}{r}</button>)}
+      {judge === 'diff' && reasons.length === 0 && <p className="small">‘많이 달랐다’를 골랐다면 그럴 만한 까닭도 함께 골라 보세요. (예: 온도 유지의 어려움, 효소 활성 차이)</p>}
       <label>비교한 결과와 그 까닭을 쓰세요. (20자 이상)</label>
       <textarea value={text} onChange={e => setText(e.target.value)} disabled={done} placeholder="예: 37℃에서는 둘 다 황갈색이었지만 90℃에서 실제 실험은 옅은 청자색이 나왔다. 실제 실험은 온도를 정확히 유지하기 어려웠고…" />
       {!done
@@ -107,15 +108,33 @@ function StepCer({ simRuns, group, groupCode }: { simRuns: any[]; group: any; gr
       <h3>2단계 · 결론 쓰기 (주장-근거-추론)</h3>
       <p className="note">근거는 내 시뮬레이션 자료와 모둠 실제 실험 자료에서 <b>2개 이상</b> 선택해야 합니다. 제출한 결론은 선생님이 승인해야 친구들에게 공개됩니다.</p>
       <label>① 주장 (Claim)</label>
-      {CLAIMS.map(c => <div key={c}><button className={claim === c ? '' : 'ghost'} disabled={done} onClick={() => setClaim(c)}>{c}</button></div>)}
-      <label>② 근거 (Evidence) — 자료에서 고르기</label>
+      {CLAIMS.map(c => <button key={c} className={claim === c && !done ? 'opt sel' : 'opt'} disabled={done} onClick={() => setClaim(c)}>{claim === c ? '✔ ' : '☐ '}{c}</button>)}
+      <label>② 근거 (Evidence) — 자료에서 고르기 (2개 이상)</label>
       {evidence.length === 0 && <p className="warn">선택할 자료가 없습니다. 2차시 시뮬레이션과 모둠 실제 실험 기록을 먼저 저장하세요.</p>}
-      {evidence.map(e => <div key={e.id}><button className={ev.includes(e.id) ? '' : 'ghost'} disabled={done} style={{ textAlign: 'left' }} onClick={() => toggle(e.id)}>{ev.includes(e.id) ? '✔ ' : '☐ '}{e.label}</button></div>)}
+      {evidence.map(e => <button key={e.id} className={ev.includes(e.id) ? 'opt sel' : 'opt'} disabled={done} onClick={() => toggle(e.id)}>{ev.includes(e.id) ? '✔ ' : '☐ '}{e.label}</button>)}
       <label>③ 추론 (Reasoning) — 왜 이 근거가 내 주장을 뒷받침하는지, 효소의 작용과 연결해 쓰세요. (30자 이상)</label>
-      <textarea value={reason} onChange={e => setReason(e.target.value)} disabled={done} />
+      <textarea value={reason} onChange={e => setReason(e.target.value)} disabled={done} placeholder="예: 37℃에서 남은 녹말이 가장 적었고, 70℃ 이상에서는 효소가 변성되어 작용하지 못했기 때문에…" />
+      {reason.trim().length >= 30 && !/(효소|아밀레이스|변성)/.test(reason) && !done && (
+        <p className="small">힌트: 효소의 작용(예: 적정 온도, 변성)과 연결해 설명하면 추론이 더 탄탄해집니다.</p>
+      )}
       {!done && <button disabled={!claim || ev.length < 2 || !minChars(reason, 30)} onClick={submit}>결론 제출</button>}
       {saved && <p className={saved.published ? 'ok' : 'warn'}>{saved.published ? '✔ 선생님이 승인하여 학급 갤러리에 공개되었습니다.' : '선생님 승인 대기 중입니다.'} <button className="ghost" onClick={reload}>승인 상태 새로고침</button></p>}
-      {saved && <div className="small">제출한 주장: {saved.payload.claim}<br />근거 {saved.payload.evidence.length}개 · 추론 {saved.payload.reasoning.length}자</div>}
+      {saved && (
+        <>
+          <div className="note">
+            <b>결론 되돌아보기</b>
+            <div className={saved.payload.claimCorrect ? 'ok' : 'bad'}>
+              {saved.payload.claimCorrect
+                ? '주장이 자료와 잘 맞습니다. 37℃ 부근에서 아밀레이스의 작용이 가장 활발합니다.'
+                : `주장을 다시 점검해 보세요. 70℃ 이상에서는 효소가 변성되어 작용하지 못하므로 ‘온도가 높을수록 더 잘 분해된다’거나 ‘70℃ 이상에서 가장 잘 분해된다’는 설명은 자료와 맞지 않습니다.`}
+            </div>
+            {!/(효소|아밀레이스|변성|적정|최적)/.test(saved.payload.reasoning) && (
+              <div>추론에 효소의 작용(예: 37℃ 부근에서 활발, 70℃ 이상에서 변성)을 연결하면 더 좋습니다.</div>
+            )}
+          </div>
+          <div className="small">제출한 주장: {saved.payload.claim}<br />근거 {saved.payload.evidence.length}개 · 추론 {saved.payload.reasoning.length}자</div>
+        </>
+      )}
     </div>
   );
 }
@@ -158,7 +177,7 @@ function StepGallery({ onRefresh }: { onRefresh: () => Promise<void> }) {
           const already = myCommentTargets.includes(r.id);
           const cs = all.filter(x => x.kind === 'peer_comment' && x.payload.targetId === r.id);
           return (
-            <div key={r.id} className="card" style={{ background: '#fbfdfc' }}>
+            <div key={r.id} className="card-soft">
               <div className="row" style={{ justifyContent: 'space-between' }}><b>{nameOf(r.student_id)}</b><span className="small">{new Date(r.created_at).toLocaleString()}</span></div>
               <p><b>주장:</b> {r.payload.claim}</p>
               <p><b>추론:</b> {r.payload.reasoning}</p>

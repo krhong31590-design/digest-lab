@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { store } from '../lib/store';
 import type { ClassInfo, Student as Stu, RecordRow, GroupResult } from '../lib/types';
 import { StudentCtx } from './context';
@@ -41,22 +41,32 @@ export default function Student({ onExit }: { onExit: () => void }) {
 
   if (!student || !cls || !value) return (
     <div className="card">
-      <h2>학생 입장</h2>
-      <div className="row">
-        <div style={{ flex: 1 }}><label>학급 코드 (4자리)</label><input value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" maxLength={4} /></div>
-        <div style={{ width: 110 }}><label>번호</label><input value={num} onChange={e => setNum(e.target.value)} inputMode="numeric" /></div>
-        <div style={{ flex: 2 }}><label>이름</label><input value={name} onChange={e => setName(e.target.value)} /></div>
+      <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+        <span className="sticker st-teal">🧑‍🔬</span>
+        <div>
+          <div className="eyebrow">학생 입장</div>
+          <h2 style={{ margin: '2px 0 4px' }}>학급 코드로 입장하세요</h2>
+          <p className="small" style={{ margin: 0 }}>계정을 만들지 않습니다. 선생님이 알려 준 학급 코드(4자리)와 번호·이름을 입력하세요.</p>
+        </div>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <div style={{ flex: 1, minWidth: 140 }}><label>학급 코드 (4자리)</label><input value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" maxLength={4} placeholder="예: 1234" /></div>
+        <div style={{ width: 110 }}><label>번호</label><input value={num} onChange={e => setNum(e.target.value)} inputMode="numeric" placeholder="예: 7" /></div>
+        <div style={{ flex: 2, minWidth: 160 }}><label>이름</label><input value={name} onChange={e => setName(e.target.value)} placeholder="이름" /></div>
       </div>
       {err && <p className="bad">{err}</p>}
-      <div className="row" style={{ marginTop: 10 }}><button onClick={join}>입장</button><button className="ghost" onClick={onExit}>처음으로</button></div>
+      <div className="row" style={{ marginTop: 12 }}><button onClick={join}>입장</button><button className="ghost" onClick={onExit}>처음으로</button></div>
     </div>
   );
 
   return (
     <StudentCtx.Provider value={value}>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <div><b>{cls.name}</b> · {student.number}번 {student.name}</div>
-        <button className="ghost" onClick={() => { sessionStorage.removeItem('dl-stu'); setStudent(null); }}>나가기</button>
+      <div className="card tight" style={{ display: 'flex', gap: 12, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="row">
+          <span className="sticker sm st-teal">🧑‍🔬</span>
+          <div><b>{cls.name}</b><div className="small">{student.number}번 {student.name} · 내 활동은 선생님 화면에 자동 저장됩니다</div></div>
+        </div>
+        <button className="ghost sm" onClick={() => { sessionStorage.removeItem('dl-stu'); setStudent(null); }}>나가기</button>
       </div>
       <div className="tabs">
         <button className={tab === 1 ? 'on' : ''} onClick={() => setTab(1)}>1차시 소화 과정</button>

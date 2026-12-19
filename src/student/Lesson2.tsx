@@ -16,6 +16,18 @@ function condLabel(c: Cond) {
   return `온도 ${c.temp}℃ · pH ${c.ph} · 아밀레이스 ${c.enz === 0 ? '없음(증류수)' : c.enz + '방울'} · ${c.time}분`;
 }
 
+/** 조건에 따른 교정 피드백(오개념 설명 포함) */
+function condFeedback(c: Cond, remaining: number): string[] {
+  const out: string[] = [];
+  if (c.enz === 0) out.push('아밀레이스를 넣지 않으면(증류수) 녹말이 거의 그대로 남습니다. 효소가 있어야 녹말이 분해된다는 것을 보여 주는 대조군입니다.');
+  if (c.temp >= 70) out.push(`${c.temp}℃처럼 높은 온도에서는 아밀레이스가 변성되어 작용하지 못합니다. 온도를 다시 낮춰도 활성이 되살아나지 않습니다.`);
+  else if (c.temp <= 20) out.push(`${c.temp}℃처럼 낮은 온도에서는 효소가 파괴(변성)된 것이 아니라 작용이 매우 느려집니다.`);
+  if (c.ph <= 3 || c.ph >= 9) out.push(`pH ${c.ph}처럼 아밀레이스가 가장 활발하게 작용하는 중성 부근(pH 약 7)에서 멀어지면 활성이 떨어집니다.`);
+  if (c.temp === 37 && c.ph === 7 && c.enz > 0 && c.time >= 10) out.push('37℃, 중성 부근은 사람의 아밀레이스가 가장 활발하게 작용하는 조건입니다.');
+  if (c.enz > 0 && c.temp < 70 && c.ph >= 5 && c.ph <= 9 && remaining >= 0.7) out.push('이 조건에서는 분해가 거의 일어나지 않았습니다. 조건을 하나씩만 바꾸어 비교해 보세요.');
+  return out;
+}
+
 /* ---------- 1. 예측·실험 설계 ---------- */
 function StepPredict() {
   const { records, save } = useStudent();
@@ -106,7 +118,7 @@ function StepSim() {
           </>
         ) : <p className="warn">시행 횟수를 모두 사용했습니다. 아래 결과를 해석하세요.</p>}
         {reveal && (
-          <div className="card" style={{ background: '#f3fbf6' }}>
+          <div className="card-soft">
             <b>시행 결과</b>
             <div className="row" style={{ margin: '8px 0', alignItems: 'flex-end' }}>
               <Tube c={reveal.iodine} label="아이오딘" /><Tube c={reveal.benedict} label="베네딕트(가열 후)" />
@@ -120,6 +132,17 @@ function StepSim() {
                 <tr><th>변인 통제</th><td className={reveal.controlled ? 'ok' : 'warn'}>{reveal.controlled ? '통제됨(1개 변인만 다름)' : '통제 안 됨(2개 이상 변인 다름)'}</td></tr>
               </tbody>
             </table>
+            {reveal.predicted !== reveal.observed && (
+              <div className="note warnbox">
+                <b>예측과 결과가 달랐습니다. 왜 그럴까요?</b>
+                {condFeedback(reveal.cond, reveal.remaining).map((t, i) => <div key={i} style={{ marginTop: 4 }}>· {t}</div>)}
+              </div>
+            )}
+            {reveal.predicted === reveal.observed && condFeedback(reveal.cond, reveal.remaining).length > 0 && (
+              <div className="note good">
+                {condFeedback(reveal.cond, reveal.remaining).map((t, i) => <div key={i} style={{ marginTop: 4 }}>· {t}</div>)}
+              </div>
+            )}
             <p className="small">※ 모델 단순화: 녹말이 남아 있으면 아이오딘은 청남색, 분해되어 생긴 엿당이 충분하면 베네딕트 반응은 황적색 쪽으로 변합니다. 반응 시간이 길수록, 조건이 최적에 가까울수록 분해가 더 진행됩니다.</p>
           </div>
         )}
@@ -143,12 +166,21 @@ function StepSim() {
 }
 
 /* ---------- 3. 해석 ---------- */
+const Q1_OPTIONS = ['녹말이 거의 남아 있지 않고 분해되었다', '녹말이 아주 많이 남아 있다', '단백질이 분해되었다', '아밀레이스가 변성되었다'];
+const Q2_OPTIONS = [
+  '0℃에서는 효소가 변성되었고, 90℃에서는 작용이 느려졌다.',
+  '0℃에서는 효소가 변성되지 않고 작용이 매우 느려졌고, 90℃에서는 효소가 변성되었다.',
+  '두 온도 모두 효소가 변성되었다.',
+  '두 온도 모두 효소가 변성되지 않고 작용만 느려졌다.',
+];
 function StepReflect() {
   const { records, save } = useStudent();
   const runs = records.filter(r => r.kind === 'sim_run').map(r => r.payload as any);
   const saved = [...records].reverse().find(r => r.kind === 'sim_reflect');
+  const predEnz = [...records].reverse().find(r => r.kind === 'predict_enzyme');
   const [best, setBest] = useState<number>(saved?.payload.bestRun ?? -1);
   const [q1, setQ1] = useState<number>(saved?.payload.q1 ?? -1);
+  const [q2, setQ2] = useState<number>(saved?.payload.q2 ?? -1);
   const [concl, setConcl] = useState(saved?.payload.concl ?? '');
   const [done, setDone] = useState(!!saved);
   const controlledRuns = runs.filter(r => r.controlled);
@@ -162,18 +194,37 @@ function StepReflect() {
       <label>내 시행 중 녹말이 <b>가장 많이 분해된</b> 시행은?</label>
       <div className="row">{runs.map(r => <button key={r.n} className={best === r.n ? '' : 'ghost'} disabled={done} onClick={() => setBest(r.n)}>시행 {r.n}</button>)}</div>
       <label>아이오딘 용액을 넣었더니 <b>황갈색</b>이 나왔다. 이것이 뜻하는 것은?</label>
-      {['녹말이 거의 남아 있지 않고 분해되었다', '녹말이 아주 많이 남아 있다', '단백질이 분해되었다', '아밀레이스가 변성되었다'].map((t, i) => (
-        <div key={i}><button className={q1 === i ? '' : 'ghost'} disabled={done} onClick={() => setQ1(i)}>{t}</button></div>
+      {Q1_OPTIONS.map((t, i) => (
+        <button key={i} className={done ? (i === 0 ? 'opt correct' : i === q1 ? 'opt wrong' : 'opt') : (q1 === i ? 'opt sel' : 'opt')} disabled={done} onClick={() => setQ1(i)}>{t}</button>
+      ))}
+      <label>0℃와 90℃에서는 모두 녹말이 거의 분해되지 않았다. 그 까닭을 바르게 설명한 것은?</label>
+      {Q2_OPTIONS.map((t, i) => (
+        <button key={i} className={done ? (i === 1 ? 'opt correct' : i === q2 ? 'opt wrong' : 'opt') : (q2 === i ? 'opt sel' : 'opt')} disabled={done} onClick={() => setQ2(i)}>{t}</button>
       ))}
       <label>내 시행 번호(예: 시행 2, 시행 4)를 근거로 들어, 온도·pH·효소 양이 아밀레이스의 작용에 어떤 영향을 주는지 쓰세요. (30자 이상)</label>
       <textarea value={concl} onChange={e => setConcl(e.target.value)} disabled={done} />
       {!done
-        ? <button disabled={best < 0 || q1 < 0 || !minChars(concl, 30)} onClick={async () => {
+        ? <button disabled={best < 0 || q1 < 0 || q2 < 0 || !minChars(concl, 30)} onClick={async () => {
           const bestRun = runs.find(r => r.n === best)!;
-          await save('sim_reflect', { bestRun: best, bestCorrect: degOf(starchRemaining(bestRun.cond)) === 2 && bestRun.controlled, q1, q1Correct: q1 === 0, concl });
+          await save('sim_reflect', { bestRun: best, bestCorrect: degOf(starchRemaining(bestRun.cond)) === 2 && bestRun.controlled, q1, q1Correct: q1 === 0, q2, q2Correct: q2 === 1, concl, hypoOptTemp: predEnz?.payload?.optTemp ?? null });
           setDone(true);
         }}>제출</button>
-        : <p className="ok">제출 완료</p>}
+        : (
+          <>
+            <p className="ok">제출 완료</p>
+            <div className={q1 === 0 ? 'note good' : 'note warnbox'}>
+              <b>아이오딘 반응:</b> 녹말이 남아 있으면 청남색, 거의 분해되어 남지 않으면 아이오딘의 황갈색이 나타납니다. {q1 !== 0 && '아이오딘 용액은 원래 황갈색이므로, 황갈색은 녹말이 거의 없다는 뜻입니다.'}
+            </div>
+            <div className={q2 === 1 ? 'note good' : 'note warnbox'}>
+              <b>온도와 효소:</b> 0℃ 부근의 낮은 온도에서는 효소가 변성되지 않았지만 작용이 매우 느려지고, 70℃ 이상의 높은 온도에서는 효소가 변성되어 작용하지 못합니다. 두 경우 모두 ‘효소가 파괴되었다’고 설명하면 안 됩니다.
+            </div>
+            {predEnz?.payload?.optTemp != null && (
+              <div className={predEnz.payload.optTemp === 37 ? 'note good' : 'note warnbox'}>
+                <b>처음 예측한 최적 온도:</b> {predEnz.payload.optTemp}℃ → 실제로 아밀레이스는 사람의 체온과 비슷한 <b>37℃ 부근</b>에서 가장 활발합니다.
+              </div>
+            )}
+          </>
+        )}
     </div>
   );
 }
@@ -230,7 +281,7 @@ function StepReal() {
           {REAL_TEMPS.map(t => <button key={t} className="ghost" disabled={tubes.some(x => x.temp === t) || tubes.length >= 3} onClick={() => addTube(t)}>{t}℃</button>)}
         </div>
         {tubes.map((t, i) => (
-          <div key={t.temp} className="card" style={{ background: '#fbfdfc' }}>
+          <div key={t.temp} className="card-soft">
             <b>{t.temp}℃</b>
             <div className="row" style={{ alignItems: 'flex-end' }}>
               <div><label>아이오딘 용액 색</label><select value={t.iodine} onChange={e => upd(i, 'iodine', e.target.value)}><option value="">-- 선택 --</option>{IODINE_COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
