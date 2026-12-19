@@ -77,7 +77,7 @@ export default function Student({ onExit }: { onExit: () => void }) {
         <button className={activeTab === 3 ? 'on' : ''} disabled={!l1Done} title={l1Done ? '' : '1차시 활동 1~4를 모두 마치면 열려요'} onClick={() => setTab(3)}>3차시 비교·발표 {l1Done ? '' : '🔒'}</button>
       </div>
       {!l1Done && <p className="small" style={{ marginTop: 0 }}>1차시 활동 1~4(순서 · 예측/시뮬레이션 · 급식 적용 · 개념 확인)를 모두 마치면 2·3차시가 열립니다.</p>}
-      {activeTab === 1 && <Lesson1 />}
+      {activeTab === 1 && <Lesson1 onGoLesson2={() => setTab(2)} />}
       {activeTab === 2 && <Lesson2 />}
       {activeTab === 3 && <Lesson3 />}
     </StudentCtx.Provider>

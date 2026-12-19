@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStudent, has, mealDone } from './context';
+import { useStudent, has, mealDone, lesson1Complete } from './context';
 import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRODUCT, tractProfile } from '../science/model';
 import type { Nutrient, Organ } from '../science/model';
 import { CELL_FEEDBACK, QUIZ, quizScore } from '../science/content';
@@ -11,7 +11,7 @@ const ORDER_LABEL: Record<string, string> = { mouth: '입', esophagus: '식도',
 const SHUFFLED = ['small', 'mouth', 'large', 'stomach', 'anus', 'esophagus'];
 
 /* ---------- 1. 소화관 순서 ---------- */
-function StepOrder() {
+function StepOrder({ onNext }: { onNext: () => void }) {
   const { records, save } = useStudent();
   const saved = [...records].reverse().find(r => r.kind === 'order');
   const [picked, setPicked] = useState<string[]>(saved?.payload.picked ?? []);
@@ -78,7 +78,12 @@ function StepOrder() {
           <button disabled={!minChars(reason, 15)} onClick={submit}>제출</button>
         </>
       )}
-      {done && <p className="ok">제출 완료</p>}
+      {done && (
+        <div className="note good">
+          <b>1단계 제출 완료!</b> 이제 2단계(소화 예측·시뮬레이션)로 넘어가세요.{' '}
+          <button className="sm" onClick={onNext}>2단계로 이동</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -109,7 +114,7 @@ function StageBar({ n, organ }: { n: Nutrient; organ: Organ }) {
   );
 }
 
-function StepTract() {
+function StepTract({ onNext }: { onNext: () => void }) {
   const { records, save } = useStudent();
   const savedPred = [...records].reverse().find(r => r.kind === 'predict_tract');
   const savedExp = [...records].reverse().find(r => r.kind === 'explain_tract');
@@ -241,7 +246,15 @@ function StepTract() {
               <textarea value={explain} onChange={e => setExplain(e.target.value)} />
               <button disabled={!minChars(explain, 20)} onClick={async () => { await save('explain_tract', { explain, correctCount, mismatches }); setExpDone(true); }}>제출</button>
             </>
-          ) : <p className="ok">제출 완료 · 최종 산물: 녹말→{END_PRODUCT.starch}, 단백질→{END_PRODUCT.protein}, 지방→{END_PRODUCT.fat}</p>}
+          ) : (
+            <>
+              <p className="ok">제출 완료 · 최종 산물: 녹말→{END_PRODUCT.starch}, 단백질→{END_PRODUCT.protein}, 지방→{END_PRODUCT.fat}</p>
+              <div className="note good">
+                <b>2단계 완료!</b> 이제 3단계(급식 적용)로 넘어가세요.{' '}
+                <button className="sm" onClick={onNext}>3단계로 이동</button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </>
@@ -249,11 +262,13 @@ function StepTract() {
 }
 
 /* ---------- 3. 우리 학교 급식에 적용 ---------- */
-function StepMeal() {
+function StepMeal({ onNext }: { onNext: () => void }) {
   const { cls, records, save } = useStudent();
   const saved = [...records].reverse().find(r => r.kind === 'meal');
   const [predNut, setPredNut] = useState<Record<string, boolean>>(saved?.payload.predNut ?? {});
   const [predDone, setPredDone] = useState(!!saved);
+  const [check, setCheck] = useState<{ name: string; extras: Nutrient[]; missing: Nutrient[] }[] | null>(null);
+  const [attempts, setAttempts] = useState(0);
   const [pickedName, setPickedName] = useState<string>(saved?.payload.item ?? '');
   const [startOrgan, setStartOrgan] = useState<Record<string, Organ | ''>>(saved?.payload.startOrgan ?? {});
   const [mealWhy, setMealWhy] = useState<string>(saved?.payload.nut?.why ?? '');
@@ -266,9 +281,23 @@ function StepMeal() {
   const toggle = (k: string) => !predDone && setPredNut({ ...predNut, [k]: !predNut[k] });
 
   async function submitPred() {
+    // 정답 확인: 메뉴(행)마다 실제 영양소와 내 선택이 모두 같아야 통과한다.
+    const wrong = items.map(m => {
+      const selected = NUTRIENTS.filter(n => !!predNut[nutKey(m.name, n)]);
+      return {
+        name: m.name,
+        extras: selected.filter(n => !m.nutrients.includes(n)),
+        missing: m.nutrients.filter(n => !selected.includes(n)),
+      };
+    }).filter(r => r.extras.length > 0 || r.missing.length > 0);
+    if (wrong.length > 0) {
+      setCheck(wrong);
+      setAttempts(a => a + 1);
+      return;
+    }
     const cells = items.flatMap(m => NUTRIENTS.map(n => (!!predNut[nutKey(m.name, n)] === m.nutrients.includes(n)) ? 1 : 0));
-    await save('meal', { predNut, item: '', startOrgan: {}, nut: {}, score: cells.filter(Boolean).length, total: cells.length });
-    setPredDone(true); setMsg('영양소 예측이 저장되었습니다. 아래에서 메뉴 하나를 골라 소화 과정을 예측하세요.');
+    await save('meal', { predNut, item: '', startOrgan: {}, nut: {}, score: cells.filter(Boolean).length, total: cells.length, passed: true });
+    setPredDone(true); setCheck(null); setMsg('영양소 예측이 저장되었습니다. 아래에서 메뉴 하나를 골라 소화 과정을 예측하세요.');
   }
   async function submitFinal() {
     const prev = saved?.payload ?? {};
@@ -284,7 +313,7 @@ function StepMeal() {
       {!predDone && (
         <div className="card">
           <h3>5단계 · 우리 학교 급식 속 영양소 찾기</h3>
-          <p>오늘(또는 최근) 급식 메뉴입니다. 메뉴마다 <b>주된 영양소</b>라고 생각하는 것을 모두 표시하세요.</p>
+          <p>오늘(또는 최근) 급식 메뉴입니다. 메뉴마다 <b>주된 영양소</b>라고 생각하는 것을 모두 표시하세요. 정답이 아니면 바로 다음 단계로 넘어가지 않고, 힌트를 본 뒤 다시 확인할 수 있어요.</p>
           {items.length === 0 && <p className="warn">선생님이 아직 급식 메뉴를 입력하지 않았습니다.</p>}
           <table>
             <thead><tr><th>메뉴</th>{NUTRIENTS.map(n => <th key={n}>{NUTRIENT_LABEL[n]}</th>)}</tr></thead>
@@ -299,8 +328,31 @@ function StepMeal() {
               ))}
             </tbody>
           </table>
-          <button disabled={!allFilled} onClick={submitPred}>영양소 예측 제출</button>
-          {!allFilled && <span className="small"> 메뉴마다 한 가지 이상 영양소를 선택하면 제출할 수 있어요. 정답과 달라도 괜찮습니다.</span>}
+          <button disabled={!allFilled} onClick={submitPred}>{check ? '다시 정답 확인' : '영양소 예측 제출'}</button>
+          {!allFilled && <span className="small"> 메뉴마다 한 가지 이상 영양소를 선택하면 버튼이 활성화됩니다. 정답과 관계없이 누를 수 있어요.</span>}
+          {check && (
+            <div className="note warnbox">
+              <b>✘ 오답입니다.</b> 바로 6단계로 넘어가지 않고 다시 확인합니다. (시도 {attempts}번)
+              <div style={{ marginTop: 6 }}>
+                {check.map(r => (
+                  <div key={r.name}>
+                    <b>{r.name}</b>: {[
+                      r.missing.length ? `빠뜨린 영양소 ${r.missing.length}개` : '',
+                      r.extras.length ? `주된 영양소가 아닌데 표시한 것 ${r.extras.length}개` : '',
+                    ].filter(Boolean).join(', ')}
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <b>힌트</b>
+                <div>· 녹말은 밥·빵·면·감자·고구마·옥수수 같은 탄수화물 위주 음식에 많아요.</div>
+                <div>· 단백질은 고기·생선·달걀·두부·콩·우유 같은 음식에 많아요.</div>
+                <div>· 지방은 기름·버터·치즈·튀김·견과류 같은 음식에 많아요.</div>
+                <div>· 한 음식에 영양소가 여러 개 들어 있을 수 있고, 주된 영양소가 아닌 것은 표시하지 않아야 해요.</div>
+              </div>
+              <div style={{ marginTop: 6 }}>표를 고친 뒤 <b>다시 정답 확인</b>을 눌러 주세요.</div>
+            </div>
+          )}
         </div>
       )}
       {predDone && (
@@ -356,13 +408,21 @@ function StepMeal() {
           )}
         </div>
       )}
-      {finalDone && <div className="card"><p className="ok">✔ 1차시 급식 적용 활동을 모두 마쳤습니다. {msg}</p></div>}
+      {finalDone && (
+        <div className="card">
+          <p className="ok">✔ 1차시 급식 적용 활동을 모두 마쳤습니다. {msg}</p>
+          <div className="note good">
+            <b>3단계 완료!</b> 이제 4단계(개념 확인)로 넘어가세요.{' '}
+            <button className="sm" onClick={onNext}>4단계로 이동</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 /* ---------- 4. 개념 확인 (오개념 점검) ---------- */
-function StepQuiz() {
+function StepQuiz({ onGoLesson2 }: { onGoLesson2?: () => void }) {
   const { records, save } = useStudent();
   const saved = [...records].reverse().find(r => r.kind === 'concept_check');
   const [answers, setAnswers] = useState<Record<string, number>>(saved?.payload.answers ?? {});
@@ -370,6 +430,7 @@ function StepQuiz() {
   const allDone = QUIZ.every(q => q.id in answers);
   const score = quizScore(answers);
   const wrong = QUIZ.filter(q => q.id in answers && answers[q.id] !== q.answer);
+  const l1Done = lesson1Complete(records);
 
   async function submit() {
     await save('concept_check', { answers, score, total: QUIZ.length, wrongTags: wrong.map(q => q.tag) });
@@ -421,13 +482,21 @@ function StepQuiz() {
             <div className="note good">모든 문항을 맞혔습니다. 2차시 효소 실험에서도 오늘 배운 개념을 활용해 보세요.</div>
           )}
           <button className="ghost" onClick={retry}>다시 풀기</button>
+          {l1Done ? (
+            <div className="note good">
+              <b>1차시 활동을 모두 마쳤습니다!</b> 이제 2차시(효소 실험)로 넘어가세요.{' '}
+              {onGoLesson2 && <button className="sm" onClick={onGoLesson2}>2차시로 이동</button>}
+            </div>
+          ) : (
+            <div className="note">1차시의 다른 활동(1~3단계)까지 모두 마치면 2차시가 열립니다.</div>
+          )}
         </>
       )}
     </div>
   );
 }
 
-export default function Lesson1() {
+export default function Lesson1({ onGoLesson2 }: { onGoLesson2?: () => void }) {
   const { records } = useStudent();
   const [step, setStep] = useState(0);
   const steps = ['소화관 순서', '소화 예측·시뮬레이션', '급식 적용', '개념 확인'];
@@ -437,10 +506,10 @@ export default function Lesson1() {
       <div className="tabs">
         {steps.map((s, i) => <button key={s} className={step === i ? 'on' : ''} onClick={() => setStep(i)}>{flags[i] ? '✔ ' : ''}{i + 1}. {s}</button>)}
       </div>
-      {step === 0 && <StepOrder />}
-      {step === 1 && <StepTract />}
-      {step === 2 && <StepMeal />}
-      {step === 3 && <StepQuiz />}
+      {step === 0 && <StepOrder onNext={() => setStep(1)} />}
+      {step === 1 && <StepTract onNext={() => setStep(2)} />}
+      {step === 2 && <StepMeal onNext={() => setStep(3)} />}
+      {step === 3 && <StepQuiz onGoLesson2={onGoLesson2} />}
     </>
   );
 }
