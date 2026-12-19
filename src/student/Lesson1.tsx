@@ -19,7 +19,7 @@ function StepOrder() {
   const [checked, setChecked] = useState(!!saved);
   const [done, setDone] = useState(!!saved);
   const all = picked.length === 6;
-  const correct = picked.every((k, i) => k === ORDER_KEY[i]);
+  const correct = all && picked.every((k, i) => k === ORDER_KEY[i]);
   const locked = done || (checked && correct);
 
   function toggle(k: string) {
@@ -275,7 +275,8 @@ function StepMeal() {
     await save('meal', { ...prev, predNut, item: pickedName, startOrgan, nut: { why: mealWhy } });
     setFinalDone(true);
   }
-  const allFilled = items.length > 0 && items.every(m => NUTRIENTS.every(n => nutKey(m.name, n) in predNut));
+  // 정답과 관계없이 메뉴(행)마다 한 가지 이상 영양소를 고르면 제출할 수 있다.
+  const allFilled = items.length > 0 && items.every(m => NUTRIENTS.some(n => !!predNut[nutKey(m.name, n)]));
   const itemNutFilled = !!item && NUTRIENTS.every(n => startOrgan[n]);
 
   return (
@@ -299,7 +300,7 @@ function StepMeal() {
             </tbody>
           </table>
           <button disabled={!allFilled} onClick={submitPred}>영양소 예측 제출</button>
-          {!allFilled && <span className="small"> 모든 메뉴·영양소 칸을 선택하세요.</span>}
+          {!allFilled && <span className="small"> 메뉴마다 한 가지 이상 영양소를 선택하면 제출할 수 있어요. 정답과 달라도 괜찮습니다.</span>}
         </div>
       )}
       {predDone && (
