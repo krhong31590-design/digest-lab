@@ -1,4 +1,4 @@
-﻿// 교육용 단순화 모델: 중학교 수준의 소화 효소(아밀레이스) 실험과 소화관 모델
+// 교육용 단순화 모델: 중학교 수준의 소화 효소(아밀레이스) 실험과 소화관 모델
 // 실제 값이 아니라 "경향"을 보여 주기 위한 이상화된 모델입니다.
 
 export type Nutrient = 'starch' | 'protein' | 'fat';
@@ -79,8 +79,16 @@ export function starchRemaining(c: Cond): number {
   return Math.exp(-rate * c.time);
 }
 
-export const IODINE_COLORS = ['진한 청남색', '청남색(중간)', '옅은 청자색', '황갈색(아이오딘 용액 색)'] as const;
-export const BENEDICT_COLORS = ['푸른색(변화 없음)', '녹색', '노란색', '주황색', '황적색(벽돌색)'] as const;
+export const IODINE_COLORS = ['청람색', '청람색(중간)', '옅은 청람색', '황갈색(아이오딘 용액 색)'] as const;
+export const BENEDICT_COLORS = ['푸른색(변화 없음)', '녹색', '노란색', '주황색', '황적색'] as const;
+
+/** 영양소 검출 반응별 표준 양성 색 (중학교 과학) */
+export const DETECTION_LEGEND = [
+  { nutrient: '녹말', test: '아이오딘 반응', color: '청람색', hex: '#1e3a8a' },
+  { nutrient: '지방', test: '수단 Ⅲ 반응', color: '선홍색', hex: '#e0432f' },
+  { nutrient: '단백질', test: '뷰렛 반응', color: '보라색', hex: '#7a4ba3' },
+  { nutrient: '환원당', test: '베네딕트 반응', color: '황적색', hex: '#c05621' },
+] as const;
 
 export function iodineColor(s: number): string {
   if (s >= 0.7) return IODINE_COLORS[0];
@@ -97,8 +105,11 @@ export function benedictColor(s: number): string {
   return BENEDICT_COLORS[4];
 }
 export const COLOR_HEX: Record<string, string> = {
-  '진한 청남색': '#1b1b5e', '청남색(중간)': '#3b3b94', '옅은 청자색': '#8a7bb5', '황갈색(아이오딘 용액 색)': '#b8742a',
-  '푸른색(변화 없음)': '#3a7bd5', '녹색': '#5aa469', '노란색': '#d9c93a', '주황색': '#e8862b', '황적색(벽돌색)': '#b5371f',
+  '청람색': '#1e3a8a', '청람색(중간)': '#3b5bb5', '옅은 청람색': '#8095cc', '황갈색(아이오딘 용액 색)': '#b8742a',
+  '푸른색(변화 없음)': '#3a7bd5', '녹색': '#5aa469', '노란색': '#d9c93a', '주황색': '#e8862b', '황적색': '#c05621',
+  '선홍색': '#e0432f', '보라색': '#7a4ba3',
+  // 이전 버전 기록 호환용
+  '진한 청남색': '#1e3a8a', '청남색(중간)': '#3b5bb5', '옅은 청자색': '#8095cc', '황적색(벽돌색)': '#c05621',
 };
 
 /** 기준 시행과 비교하여 바뀐 변인 목록 */

@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStudent, has } from './context';
 import {
-  TEMPS, PHS, ENZYMES, TIMES, BASE, IODINE_COLORS, BENEDICT_COLORS, VAR_LABEL,
+  TEMPS, PHS, ENZYMES, TIMES, BASE, IODINE_COLORS, BENEDICT_COLORS, VAR_LABEL, DETECTION_LEGEND,
   starchRemaining, iodineColor, benedictColor, changedVars,
 } from '../science/model';
 import type { Cond, Variable } from '../science/model';
@@ -14,6 +14,23 @@ export const ALL_VARS: Variable[] = ['temp', 'ph', 'enz'];
 
 function condLabel(c: Cond) {
   return `온도 ${c.temp}℃ · pH ${c.ph} · 아밀레이스 ${c.enz === 0 ? '없음(증류수)' : c.enz + '방울'} · ${c.time}분`;
+}
+
+/** 영양소 검출 반응별 양성 색 안내 */
+function DetectionLegend() {
+  return (
+    <div className="detect-legend">
+      {DETECTION_LEGEND.map(d => (
+        <div key={d.nutrient} className="detect-item">
+          <span className="swatch" style={{ background: d.hex }} />
+          <div>
+            <b>{d.nutrient}</b>
+            <div className="small">{d.test} → {d.color}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** 조건에 따른 교정 피드백(오개념 설명 포함) */
@@ -44,7 +61,8 @@ function StepPredict() {
   return (
     <div className="card">
       <h3>1단계 · 실험 설계와 예측 (시뮬레이션 잠김)</h3>
-      <p>우리는 <b>아밀레이스가 녹말을 분해하는 정도</b>를 아이오딘 용액(녹말이 남으면 청남색)과 베네딕트 용액(엿당·포도당이 생기면 황적색)으로 확인합니다.</p>
+      <p>우리는 <b>아밀레이스가 녹말을 분해하는 정도</b>를 아이오딘 용액(녹말이 남으면 청람색)과 베네딕트 용액(엿당·포도당이 생기면 황적색)으로 확인합니다.</p>
+      <DetectionLegend />
       <label>이 실험에서 내가 직접 바꿀 변인(독립변인) 하나를 고르세요.</label>
       <div className="row">{ALL_VARS.map(v => <button key={v} className={iv === v ? '' : 'ghost'} disabled={done} onClick={() => setIv(v)}>{VAR_LABEL[v]}</button>)}</div>
       <label>그렇다면 나머지 변인 중 이 실험에서 <b>같게 유지해야 할 변인(통제변인)</b>을 모두 고르세요.</label>
@@ -78,23 +96,43 @@ function StepSim() {
   const changed = prev ? changedVars(prev, c) : [];
   const controlled = changed.length <= 1;
   const left = MAX_RUNS - runs.length;
+  const [loading, setLoading] = useState(false);
+  const [loadStep, setLoadStep] = useState(0);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => { timers.current.forEach(id => window.clearTimeout(id)); }, []);
 
-  async function run() {
-    if (pred === null || left <= 0 || !predEnz) return;
-    const rem = starchRemaining(c);
-    const payload = {
-      cond: c, predicted: pred, observed: degOf(rem), remaining: rem,
-      iodine: iodineColor(rem), benedict: benedictColor(rem), changed, controlled, n: runs.length + 1,
-    };
-    setReveal(payload);
-    setPred(null); // 다음 시행도 새로 예측해야 함
-    await save('sim_run', payload);
+  function run() {
+    if (pred === null || left <= 0 || !predEnz || loading) return;
+    const cond: Cond = { ...c };
+    const predicted = pred;
+    const n = runs.length + 1;
+    const wasControlled = controlled;
+    const changedAtRun = changed;
+    setLoading(true); setLoadStep(0); setReveal(null); setPred(null); // 다음 시행도 새로 예측해야 함
+    timers.current.forEach(id => window.clearTimeout(id));
+    timers.current = [
+      window.setTimeout(() => setLoadStep(1), 600),
+      window.setTimeout(() => setLoadStep(2), 1200),
+      window.setTimeout(async () => {
+        const rem = starchRemaining(cond);
+        const payload = {
+          cond, predicted, observed: degOf(rem), remaining: rem,
+          iodine: iodineColor(rem), benedict: benedictColor(rem), changed: changedAtRun, controlled: wasControlled, n,
+        };
+        try {
+          await save('sim_run', payload);
+          setReveal(payload);
+        } finally {
+          setLoading(false);
+        }
+      }, 1900),
+    ];
   }
 
   const sel = (label: string, opts: number[], val: number, set: (v: number) => void, fmt: (v: number) => string) => (
     <div style={{ margin: '8px 0' }}>
       <label style={{ margin: 0 }}>{label}</label>
-      <div className="row">{opts.map(o => <button key={o} className={val === o ? '' : 'ghost'} disabled={left <= 0} onClick={() => { set(o); setReveal(null); }}>{fmt(o)}</button>)}</div>
+      <div className="row">{opts.map(o => <button key={o} className={val === o ? '' : 'ghost'} disabled={left <= 0 || loading} onClick={() => { set(o); setReveal(null); }}>{fmt(o)}</button>)}</div>
     </div>
   );
 
@@ -120,7 +158,7 @@ function StepSim() {
               {hypoOptTemp != null && TEMPS.includes(hypoOptTemp) && (
                 <>
                   {' '}
-                  <button className="ghost sm" onClick={() => { setC({ ...c, temp: hypoOptTemp }); setReveal(null); }}>예측한 {hypoOptTemp}℃로 조건 맞추기</button>
+                  <button className="ghost sm" disabled={loading} onClick={() => { setC({ ...c, temp: hypoOptTemp }); setReveal(null); }}>예측한 {hypoOptTemp}℃로 조건 맞추기</button>
                 </>
               )}
             </div>
@@ -133,7 +171,7 @@ function StepSim() {
         {sel('pH (녹말 용액에 섞은 용액)', PHS, c.ph, v => setC({ ...c, ph: v }), v => `pH ${v}`)}
         {sel('아밀레이스 용액 양 (0 = 증류수 대조군)', ENZYMES, c.enz, v => setC({ ...c, enz: v }), v => v === 0 ? '없음(증류수)' : `${v}방울`)}
         {sel('반응 시간 (충분히 섞은 뒤)', TIMES, c.time, v => setC({ ...c, time: v }), v => `${v}분`)}
-        {prev && left > 0 && !reveal && (
+        {prev && left > 0 && !reveal && !loading && (
           <p className={controlled ? 'small' : 'warn'}>
             이전 시행과 비교해 바뀐 변인: {changed.length ? changed.map(v => VAR_LABEL[v as Variable] ?? '반응 시간').join(', ') : '없음'}
             {changed.length > 1 && ' → 변인이 2개 이상 달라졌습니다! 이대로 시행하면 변인 통제가 되지 않아 결과를 비교할 수 없습니다. (그래도 시행은 가능하며 기록에 남습니다)'}
@@ -142,15 +180,43 @@ function StepSim() {
         {left > 0 ? (
           <>
             <label>시행 전 예측: 이 조건에서 녹말은 얼마나 분해될까요?</label>
-            <div className="row">{DEG.map((d, i) => <button key={d} className={pred === i ? '' : 'ghost'} onClick={() => { setPred(i); setReveal(null); }}>{d}</button>)}</div>
+            <div className="row">{DEG.map((d, i) => <button key={d} className={pred === i ? '' : 'ghost'} disabled={loading} onClick={() => { setPred(i); setReveal(null); }}>{d}</button>)}</div>
             <div className="row" style={{ marginTop: 10 }}>
-              <button disabled={pred === null || !predEnz} onClick={run}>시행하기 (1회 소모)</button>
+              <button disabled={pred === null || !predEnz || loading} onClick={run}>{loading ? '실험 진행 중…' : '시행하기 (1회 소모)'}</button>
               <span className="small">남은 시행 {left}회</span>
               {!predEnz && <span className="small">1단계에서 예측(가설)을 먼저 제출하세요.</span>}
             </div>
           </>
         ) : <p className="warn">시행 횟수를 모두 사용했습니다. 아래 결과를 해석하세요.</p>}
-        {reveal && (
+        {loading && (
+          <div className="card-soft sim-loading">
+            <div className="flask-scene" aria-hidden="true">
+              <svg className="flask-svg" viewBox="0 0 120 140">
+                <defs>
+                  <clipPath id="flaskClip">
+                    <path d="M50 12 h20 v34 l29 63 a8 8 0 0 1 -7 12 h-64 a8 8 0 0 1 -7 -12 l29 -63 z" />
+                  </clipPath>
+                </defs>
+                <g className="flask-move">
+                  <path className="flask-glass" d="M50 12 h20 v34 l29 63 a8 8 0 0 1 -7 12 h-64 a8 8 0 0 1 -7 -12 l29 -63 z" />
+                  <g clipPath="url(#flaskClip)">
+                    <rect className="flask-liquid" x="8" y="72" width="104" height="70" />
+                    <circle className="flask-bubble fb1" cx="50" cy="108" r="4" />
+                    <circle className="flask-bubble fb2" cx="63" cy="101" r="3" />
+                    <circle className="flask-bubble fb3" cx="56" cy="112" r="2.5" />
+                  </g>
+                  <rect className="flask-rim" x="43" y="7" width="34" height="9" rx="4" />
+                </g>
+              </svg>
+              <span className="flask-spark fs1">✦</span>
+              <span className="flask-spark fs2">✧</span>
+              <span className="flask-spark fs3">✦</span>
+            </div>
+            <p className="ok" style={{ margin: 0 }}>🧪 실험 진행 중… {['시약을 넣고 섞는 중이에요', '온도와 pH를 맞추는 중이에요', '색 변화를 확인하는 중이에요'][loadStep]}</p>
+            <div className="sim-progress"><div style={{ width: `${[30, 65, 95][loadStep]}%` }} /></div>
+          </div>
+        )}
+        {reveal && !loading && (
           <div className="card-soft">
             <b>시행 결과</b>
             <div className="row" style={{ margin: '8px 0', alignItems: 'flex-end' }}>
@@ -176,7 +242,7 @@ function StepSim() {
                 {condFeedback(reveal.cond, reveal.remaining).map((t, i) => <div key={i} style={{ marginTop: 4 }}>· {t}</div>)}
               </div>
             )}
-            <p className="small">※ 모델 단순화: 녹말이 남아 있으면 아이오딘은 청남색, 분해되어 생긴 엿당이 충분하면 베네딕트 반응은 황적색 쪽으로 변합니다. 반응 시간이 길수록, 조건이 최적에 가까울수록 분해가 더 진행됩니다.</p>
+            <p className="small">※ 모델 단순화: 녹말이 남아 있으면 아이오딘은 청람색, 분해되어 생긴 엿당이 충분하면 베네딕트 반응은 황적색 쪽으로 변합니다. 반응 시간이 길수록, 조건이 최적에 가까울수록 분해가 더 진행됩니다.</p>
           </div>
         )}
       </div>
@@ -247,7 +313,7 @@ function StepReflect() {
           <>
             <p className="ok">제출 완료</p>
             <div className={q1 === 0 ? 'note good' : 'note warnbox'}>
-              <b>아이오딘 반응:</b> 녹말이 남아 있으면 청남색, 거의 분해되어 남지 않으면 아이오딘의 황갈색이 나타납니다. {q1 !== 0 && '아이오딘 용액은 원래 황갈색이므로, 황갈색은 녹말이 거의 없다는 뜻입니다.'}
+              <b>아이오딘 반응:</b> 녹말이 남아 있으면 청람색, 거의 분해되어 남지 않으면 아이오딘의 황갈색이 나타납니다. {q1 !== 0 && '아이오딘 용액은 원래 황갈색이므로, 황갈색은 녹말이 거의 없다는 뜻입니다.'}
             </div>
             <div className={q2 === 1 ? 'note good' : 'note warnbox'}>
               <b>온도와 효소:</b> 0℃ 부근의 낮은 온도에서는 효소가 변성되지 않았지만 작용이 매우 느려지고, 70℃ 이상의 높은 온도에서는 효소가 변성되어 작용하지 못합니다. 두 경우 모두 ‘효소가 파괴되었다’고 설명하면 안 됩니다.
@@ -294,6 +360,7 @@ function StepReal() {
       <div className="card">
         <h3>4단계 · 실제 실험 설계 (개인)</h3>
         <p>교실에서 <b>녹말 용액 + 아밀레이스 용액</b>을 여러 온도에서 반응시킨 뒤 아이오딘 반응과 베네딕트 반응으로 확인합니다. (베네딕트 반응은 가열이 필요하며, 실제 실험에서는 안전 장갑과 보안경을 착용합니다.)</p>
+        <DetectionLegend />
         <label>모둠 코드 (선생님이 지정한 모둠 번호/이름)</label>
         <div className="row"><input style={{ maxWidth: 160 }} value={gc} onChange={e => { setGc(e.target.value); setSavedMsg(''); }} disabled={planDone} /><button className="ghost" onClick={loadGroup}>모둠 기록 불러오기</button></div>
         <label>실제 실험에서 내가 같게 유지할(통제할) 조건을 모두 고르세요.</label>
@@ -323,7 +390,7 @@ function StepReal() {
               <div><label>베네딕트 반응 색(가열 후)</label><select value={t.benedict} onChange={e => upd(i, 'benedict', e.target.value)}><option value="">-- 선택 --</option>{BENEDICT_COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
               {t.iodine && <div className="row"><Tube c={t.iodine} label="아이오딘" />{t.benedict && <Tube c={t.benedict} label="베네딕트" />}</div>}
             </div>
-            <label>관찰한 점 (예: 37℃에서만 황갈색, 70℃ 이상은 청남색 유지)</label>
+            <label>관찰한 점 (예: 37℃에서만 황갈색, 70℃ 이상은 청람색 유지)</label>
             <input value={t.obs} onChange={e => upd(i, 'obs', e.target.value)} />
           </div>
         ))}

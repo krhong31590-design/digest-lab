@@ -74,7 +74,7 @@ function StepCompare() {
       {REASONS.map(r => <button key={r} className={reasons.includes(r) ? 'opt sel' : 'opt'} disabled={done} onClick={() => setReasons(reasons.includes(r) ? reasons.filter(x => x !== r) : [...reasons, r])}>{reasons.includes(r) ? '✔ ' : '☐ '}{r}</button>)}
       {judge === 'diff' && reasons.length === 0 && <p className="small">‘많이 달랐다’를 골랐다면 그럴 만한 까닭도 함께 골라 보세요. (예: 온도 유지의 어려움, 효소 활성 차이)</p>}
       <label>비교한 결과와 그 까닭을 쓰세요. (20자 이상)</label>
-      <textarea value={text} onChange={e => setText(e.target.value)} disabled={done} placeholder="예: 37℃에서는 둘 다 황갈색이었지만 90℃에서 실제 실험은 옅은 청자색이 나왔다. 실제 실험은 온도를 정확히 유지하기 어려웠고…" />
+      <textarea value={text} onChange={e => setText(e.target.value)} disabled={done} placeholder="예: 37℃에서는 둘 다 황갈색이었지만 90℃에서 실제 실험은 옅은 청람색이 나왔다. 실제 실험은 온도를 정확히 유지하기 어려웠고…" />
       {!done
         ? <button disabled={!judge || !minChars(text, 20)} onClick={async () => { await save('compare', { judge, reasons, text, anyDiff, agreements: agrees }); setDone(true); }}>제출</button>
         : <p className="ok">제출 완료</p>}

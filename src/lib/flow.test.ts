@@ -40,8 +40,8 @@ describe('체험 모드 전체 흐름', () => {
     await localStore.addRecord({ class_code: cls.code, student_id: s1!.id, kind: 'peer_comment', payload: { targetId: cer.id, targetName: '2번 이실험', tag: '근거가 분명해요', text: '시행 번호를 근거로 들어 좋아요' } });
     expect((await localStore.records(cls.code)).filter(r => r.kind === 'peer_comment')).toHaveLength(1);
 
-    await localStore.saveGroupResult({ class_code: cls.code, group_code: '1모둠', tubes: [{ temp: 37, iodine: '황갈색(아이오딘 용액 색)', benedict: '황적색(벽돌색)', obs: '37℃만 황갈색' }], note: '잘 됨', submitted_by: '1번 김과학' });
-    await localStore.saveGroupResult({ class_code: cls.code, group_code: '1모둠', tubes: [{ temp: 37, iodine: '황갈색(아이오딘 용액 색)', benedict: '황적색(벽돌색)', obs: '수정' }], note: '수정됨', submitted_by: '1번 김과학' });
+    await localStore.saveGroupResult({ class_code: cls.code, group_code: '1모둠', tubes: [{ temp: 37, iodine: '황갈색(아이오딘 용액 색)', benedict: '황적색', obs: '37℃만 황갈색' }], note: '잘 됨', submitted_by: '1번 김과학' });
+    await localStore.saveGroupResult({ class_code: cls.code, group_code: '1모둠', tubes: [{ temp: 37, iodine: '황갈색(아이오딘 용액 색)', benedict: '황적색', obs: '수정' }], note: '수정됨', submitted_by: '1번 김과학' });
     const g = await localStore.groupResult(cls.code, '1모둠');
     expect(g?.note).toBe('수정됨');
 

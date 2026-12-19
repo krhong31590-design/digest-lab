@@ -685,7 +685,7 @@ function SimCheck() {
     { label: '37℃·pH 7·5분에서 녹말이 30% 미만으로 남는다', ok: base < 0.3, detail: `남은 녹말 ${Math.round(base * 100)}% · ${degLabel(base)}` },
     { label: '반응 시간이 길수록 녹말이 더 분해된다', ok: S(37, 7, 1, 10) < S(37, 7, 1, 5), detail: `5분 ${Math.round(S(37, 7, 1, 5) * 100)}% → 10분 ${Math.round(S(37, 7, 1, 10) * 100)}%` },
     { label: '효소 양이 많을수록 녹말이 더 분해된다', ok: S(37, 7, 2, 5) < S(37, 7, 1, 5), detail: `1방울 ${Math.round(S(37, 7, 1, 5) * 100)}% → 2방울 ${Math.round(S(37, 7, 2, 5) * 100)}%` },
-    { label: '90℃에서는 녹말이 그대로 남아 아이오딘이 진한 청남색', ok: iodineColor(S(90, 7, 1, 5)) === IODINE_COLORS[0], detail: `남은 녹말 ${Math.round(S(90, 7, 1, 5) * 100)}% → ${iodineColor(S(90, 7, 1, 5))}` },
+    { label: '90℃에서는 녹말이 그대로 남아 아이오딘이 청람색', ok: iodineColor(S(90, 7, 1, 5)) === IODINE_COLORS[0], detail: `남은 녹말 ${Math.round(S(90, 7, 1, 5) * 100)}% → ${iodineColor(S(90, 7, 1, 5))}` },
   ];
   return (
     <>

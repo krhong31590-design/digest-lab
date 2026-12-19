@@ -21,22 +21,22 @@ const grid = (yes: string[]): Record<string, boolean> => {
 };
 
 // 실제 실험에서 선택할 수 있는 검출 색 이름 (model.ts의 색 단계와 동일)
-const IO = { dark: '진한 청남색', mid: '청남색(중간)', pale: '옅은 청자색', yellow: '황갈색(아이오딘 용액 색)' };
-const BE = { none: '푸른색(변화 없음)', red: '황적색(벽돌색)' };
+const IO = { dark: '청람색', mid: '청람색(중간)', pale: '옅은 청람색', yellow: '황갈색(아이오딘 용액 색)' };
+const BE = { none: '푸른색(변화 없음)', red: '황적색' };
 
 const GROUPS: { code: string; tubes: any[]; note: string }[] = [
-  { code: '1모둠', note: '37℃에서만 아이오딘이 황갈색으로 변했다. 0℃와 70℃는 진한 청남색이 유지되었다.', tubes: [
-    { temp: 0, iodine: IO.dark, benedict: BE.none, obs: '아이오딘은 진한 청남색 그대로, 베네딕트는 푸른색 그대로' },
+  { code: '1모둠', note: '37℃에서만 아이오딘이 황갈색으로 변했다. 0℃와 70℃는 진한 청람색이 유지되었다.', tubes: [
+    { temp: 0, iodine: IO.dark, benedict: BE.none, obs: '아이오딘은 진한 청람색 그대로, 베네딕트는 푸른색 그대로' },
     { temp: 37, iodine: IO.yellow, benedict: BE.red, obs: '37℃만 아이오딘이 황갈색, 베네딕트가 황적색으로 변함' },
-    { temp: 70, iodine: IO.dark, benedict: BE.none, obs: '아이오딘 진한 청남색 유지(녹말 남아 있음)' },
+    { temp: 70, iodine: IO.dark, benedict: BE.none, obs: '아이오딘 진한 청람색 유지(녹말 남아 있음)' },
   ] },
-  { code: '2모둠', note: '20℃는 청남색이 약간 옅어졌고, 37℃에서만 뚜렷하게 황갈색이 나왔다.', tubes: [
-    { temp: 20, iodine: IO.mid, benedict: BE.none, obs: '아이오딘은 청남색(중간), 베네딕트는 푸른색 그대로' },
+  { code: '2모둠', note: '20℃는 청람색이 약간 옅어졌고, 37℃에서만 뚜렷하게 황갈색이 나왔다.', tubes: [
+    { temp: 20, iodine: IO.mid, benedict: BE.none, obs: '아이오딘은 청람색(중간), 베네딕트는 푸른색 그대로' },
     { temp: 37, iodine: IO.yellow, benedict: BE.red, obs: '아이오딘 황갈색, 베네딕트 황적색' },
-    { temp: 90, iodine: IO.dark, benedict: BE.none, obs: '진한 청남색 유지, 베네딕트 푸른색' },
+    { temp: 90, iodine: IO.dark, benedict: BE.none, obs: '진한 청람색 유지, 베네딕트 푸른색' },
   ] },
   { code: '3모둠', note: '37℃와 50℃ 모두 황갈색이 나왔다.', tubes: [
-    { temp: 0, iodine: IO.dark, benedict: BE.none, obs: '진한 청남색 유지' },
+    { temp: 0, iodine: IO.dark, benedict: BE.none, obs: '진한 청람색 유지' },
     { temp: 37, iodine: IO.yellow, benedict: BE.red, obs: '아이오딘 황갈색, 베네딕트 황적색' },
     { temp: 50, iodine: IO.yellow, benedict: BE.red, obs: '50℃도 황갈색, 37℃보다 옅음' },
   ] },
@@ -125,7 +125,7 @@ export async function seedDemo(store: Store): Promise<string> {
   await add(s1, 'sim_reflect', { bestRun: 1, bestCorrect: true, q1: 0, q1Correct: true, q2: 1, q2Correct: true, concl: '시행 1의 37℃에서 남은 녹말이 가장 적었다. 시행 3의 70℃와 시행 5의 90℃에서는 아밀레이스가 변성되어 녹말이 거의 분해되지 않았다. pH와 효소 양이 같아도 온도만 바꾸면 결과가 크게 달라졌다.', hypoOptTemp: 37 });
   await add(s1, 'real_plan', realPlan('1모둠', '실제 실험에서는 온도를 정확히 유지하기 어렵고 녹말 용액의 농도가 일정하지 않을 수 있다.'));
   const g1Tubes = GROUPS[0].tubes;
-  await add(s1, 'compare', { judge: 'partial', reasons: ['눈으로 색을 구분하는 기준이 사람마다 달랐다'], text: '37℃에서는 시뮬레이션과 실제 실험이 모두 황갈색으로 일치했다. 0℃와 70℃에서도 둘 다 진한 청남색이 유지되어 일치했다. 다만 시뮬레이션은 남은 녹말의 양을 숫자로 보여 주고, 실제 실험은 눈으로 색을 구분하므로 정도를 표현하는 기준은 조금 달랐다.', anyDiff: false, agreements: g1Tubes.map((t: any) => ({ temp: t.temp, status: '아이오딘 색 일치', ok: true })) });
+  await add(s1, 'compare', { judge: 'partial', reasons: ['눈으로 색을 구분하는 기준이 사람마다 달랐다'], text: '37℃에서는 시뮬레이션과 실제 실험이 모두 황갈색으로 일치했다. 0℃와 70℃에서도 둘 다 진한 청람색이 유지되어 일치했다. 다만 시뮬레이션은 남은 녹말의 양을 숫자로 보여 주고, 실제 실험은 눈으로 색을 구분하므로 정도를 표현하는 기준은 조금 달랐다.', anyDiff: false, agreements: g1Tubes.map((t: any) => ({ temp: t.temp, status: '아이오딘 색 일치', ok: true })) });
   const cer1 = await add(s1, 'cer', { claim: CER_CLAIMS[0], evidence: ['sim-1', 'sim-3', 'real-37', 'real-70'], reasoning: '37℃ 시뮬레이션에서 남은 녹말이 가장 적었고 아이오딘이 황갈색으로 변했다. 70℃ 이상에서는 효소가 변성되어 작용하지 못하므로 녹말이 그대로 남아 청람색을 나타냈다. 실제 실험에서도 37℃에서만 황갈색이 나와 같은 경향을 확인할 수 있었다.', submitted: true, groupCode: '1모둠', claimCorrect: true });
   await store.setPublished(cer1.id, true);
 
@@ -147,7 +147,7 @@ export async function seedDemo(store: Store): Promise<string> {
   }
   await add(s2, 'sim_reflect', { bestRun: 2, bestCorrect: true, q1: 0, q1Correct: true, q2: 1, q2Correct: true, concl: '시행 2의 37℃에서 가장 많이 분해되었고, 시행 3의 70℃에서는 변성 때문에 거의 분해되지 않았다.', hypoOptTemp: 37 });
   await add(s2, 'real_plan', realPlan('1모둠', '실제 실험은 온도 조절이 어려워 시뮬레이션과 차이가 날 수 있다.'));
-  await add(s2, 'compare', { judge: '일치', reasons: ['눈으로 색을 구분하는 기준이 사람마다 달랐다'], text: '0℃와 70℃에서는 둘 다 진한 청남색이 유지되었고, 37℃에서는 둘 다 황갈색으로 변했다. 1모둠 실제 실험은 시뮬레이션과 같은 경향을 보였다.', anyDiff: false, agreements: g1Tubes.map((t: any) => ({ temp: t.temp, status: '아이오딘 색 일치', ok: true })) });
+  await add(s2, 'compare', { judge: '일치', reasons: ['눈으로 색을 구분하는 기준이 사람마다 달랐다'], text: '0℃와 70℃에서는 둘 다 진한 청람색이 유지되었고, 37℃에서는 둘 다 황갈색으로 변했다. 1모둠 실제 실험은 시뮬레이션과 같은 경향을 보였다.', anyDiff: false, agreements: g1Tubes.map((t: any) => ({ temp: t.temp, status: '아이오딘 색 일치', ok: true })) });
   await add(s2, 'cer', { claim: CER_CLAIMS[0], evidence: ['sim-2', 'sim-3', 'real-37'], reasoning: '37℃에서 남은 녹말이 가장 적었고, 70℃에서는 효소가 변성되어 녹말이 거의 분해되지 않았다. 실제 실험에서도 37℃에서 황갈색이 나왔다.', submitted: true, groupCode: '1모둠', claimCorrect: true });
 
   /* ---- 3번 박서연: 2차시 진행 중 ---- */
@@ -181,9 +181,9 @@ export async function seedDemo(store: Store): Promise<string> {
     await add(s4, 'sim_run', payload);
     prev = r4[i];
   }
-  await add(s4, 'sim_reflect', { bestRun: 1, bestCorrect: false, q1: 0, q1Correct: true, q2: 0, q2Correct: false, concl: '37℃에서 옅은 청자색으로 일부만 분해되었고 70℃는 거의 분해되지 않았다. 온도가 높을수록 더 잘 분해될 것이라 생각했는데 시뮬레이션 결과는 달랐다.', hypoOptTemp: 70 });
+  await add(s4, 'sim_reflect', { bestRun: 1, bestCorrect: false, q1: 0, q1Correct: true, q2: 0, q2Correct: false, concl: '37℃에서 옅은 청람색으로 일부만 분해되었고 70℃는 거의 분해되지 않았다. 온도가 높을수록 더 잘 분해될 것이라 생각했는데 시뮬레이션 결과는 달랐다.', hypoOptTemp: 70 });
   await add(s4, 'real_plan', realPlan('2모둠', '실험 온도를 정확히 맞추기 어렵다.'));
-  await add(s4, 'compare', { judge: 'diff', reasons: ['실제 실험에서 온도를 일정하게 유지하기 어려웠다', '시뮬레이션과 실제 실험의 반응 시간이 달랐다'], text: '시뮬레이션에서는 37℃에서 옅은 청자색으로 일부만 분해되었는데, 실제 실험에서는 37℃가 황갈색으로 더 많이 분해되어 있었다. 70℃ 시뮬레이션은 진한 청남색이었고 실제 90℃도 청남색이라 높은 온도에서는 둘 다 거의 분해되지 않았다.', anyDiff: true, agreements: [{ temp: 37, status: '다름(시뮬레이션: 옅은 청자색)', ok: false }, { temp: 20, status: '시뮬레이션에 같은 온도 시행 없음' }, { temp: 90, status: '시뮬레이션에 같은 온도 시행 없음' }] });
+  await add(s4, 'compare', { judge: 'diff', reasons: ['실제 실험에서 온도를 일정하게 유지하기 어려웠다', '시뮬레이션과 실제 실험의 반응 시간이 달랐다'], text: '시뮬레이션에서는 37℃에서 옅은 청람색으로 일부만 분해되었는데, 실제 실험에서는 37℃가 황갈색으로 더 많이 분해되어 있었다. 70℃ 시뮬레이션은 진한 청람색이었고 실제 90℃도 청람색이라 높은 온도에서는 둘 다 거의 분해되지 않았다.', anyDiff: true, agreements: [{ temp: 37, status: '다름(시뮬레이션: 옅은 청람색)', ok: false }, { temp: 20, status: '시뮬레이션에 같은 온도 시행 없음' }, { temp: 90, status: '시뮬레이션에 같은 온도 시행 없음' }] });
   await add(s4, 'cer', { claim: CER_CLAIMS[3], evidence: ['sim-1', 'sim-2', 'real-37'], reasoning: '37℃와 70℃ 모두 아이오딘이 황갈색이 나왔으므로 높은 온도인 70℃ 이상에서 가장 잘 분해된다고 생각했다. 실제 실험에서도 37℃에서 황갈색이 나왔다.', submitted: true, groupCode: '2모둠', claimCorrect: false });
 
   /* ---- 5번 정다은: CER 제출·승인 대기, 2모둠 ---- */
