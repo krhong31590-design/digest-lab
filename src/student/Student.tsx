@@ -1,0 +1,71 @@
+﻿import { useEffect, useMemo, useState } from 'react';
+import { store } from '../lib/store';
+import type { ClassInfo, Student as Stu, RecordRow, GroupResult } from '../lib/types';
+import { StudentCtx } from './context';
+import Lesson1 from './Lesson1';
+import Lesson2 from './Lesson2';
+import Lesson3 from './Lesson3';
+
+export default function Student({ onExit }: { onExit: () => void }) {
+  const [cls, setCls] = useState<ClassInfo | null>(null);
+  const [student, setStudent] = useState<Stu | null>(() => { try { return JSON.parse(sessionStorage.getItem('dl-stu') || 'null'); } catch { return null; } });
+  const [records, setRecords] = useState<RecordRow[]>([]);
+  const [groups, setGroups] = useState<GroupResult[]>([]);
+  const [tab, setTab] = useState<1 | 2 | 3>(1);
+  const [code, setCode] = useState(''); const [num, setNum] = useState(''); const [name, setName] = useState('');
+  const [err, setErr] = useState('');
+
+  async function load(s: Stu) {
+    const c = await store.getClass(s.class_code);
+    setCls(c);
+    setRecords(await store.records(s.class_code, s.id));
+    setGroups(await store.groupResults(s.class_code));
+  }
+  useEffect(() => { if (student) load(student).catch(() => setErr('불러오기 실패')); }, [student?.id]);
+
+  async function join() {
+    setErr('');
+    const n = Number(num);
+    if (!/^\d{4}$/.test(code) || !Number.isInteger(n) || n <= 0 || !name.trim()) { setErr('학급 코드(4자리 숫자), 번호, 이름을 모두 입력하세요.'); return; }
+    const s = await store.joinClass(code, n, name.trim());
+    if (!s) { setErr('입장할 수 없습니다. 학급 코드와 번호·이름을 확인하세요. (이미 등록된 번호는 같은 이름이어야 합니다)'); return; }
+    sessionStorage.setItem('dl-stu', JSON.stringify(s)); setStudent(s);
+  }
+
+  const value = useMemo(() => cls && student ? {
+    cls, student, records, groups,
+    async save(kind: RecordRow['kind'], payload: any) { await store.addRecord({ class_code: cls.code, student_id: student.id, kind, payload }); setRecords(await store.records(cls.code, student.id)); },
+    async saveGroup(group_code: string, tubes: any[], note: string) { await store.saveGroupResult({ class_code: cls.code, group_code, tubes, note, submitted_by: `${student.number}번 ${student.name}` }); setGroups(await store.groupResults(cls.code)); },
+    async reload() { await load(student); },
+  } : null, [cls, student, records, groups]);
+
+  if (!student || !cls || !value) return (
+    <div className="card">
+      <h2>학생 입장</h2>
+      <div className="row">
+        <div style={{ flex: 1 }}><label>학급 코드 (4자리)</label><input value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" maxLength={4} /></div>
+        <div style={{ width: 110 }}><label>번호</label><input value={num} onChange={e => setNum(e.target.value)} inputMode="numeric" /></div>
+        <div style={{ flex: 2 }}><label>이름</label><input value={name} onChange={e => setName(e.target.value)} /></div>
+      </div>
+      {err && <p className="bad">{err}</p>}
+      <div className="row" style={{ marginTop: 10 }}><button onClick={join}>입장</button><button className="ghost" onClick={onExit}>처음으로</button></div>
+    </div>
+  );
+
+  return (
+    <StudentCtx.Provider value={value}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div><b>{cls.name}</b> · {student.number}번 {student.name}</div>
+        <button className="ghost" onClick={() => { sessionStorage.removeItem('dl-stu'); setStudent(null); }}>나가기</button>
+      </div>
+      <div className="tabs">
+        <button className={tab === 1 ? 'on' : ''} onClick={() => setTab(1)}>1차시 소화 과정</button>
+        <button className={tab === 2 ? 'on' : ''} onClick={() => setTab(2)}>2차시 효소 실험</button>
+        <button className={tab === 3 ? 'on' : ''} onClick={() => setTab(3)}>3차시 비교·발표</button>
+      </div>
+      {tab === 1 && <Lesson1 />}
+      {tab === 2 && <Lesson2 />}
+      {tab === 3 && <Lesson3 />}
+    </StudentCtx.Provider>
+  );
+}

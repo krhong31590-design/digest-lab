@@ -1,0 +1,329 @@
+import { useState } from 'react';
+import { useStudent, has } from './context';
+import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRODUCT, tractProfile } from '../science/model';
+import type { Nutrient, Organ } from '../science/model';
+import { minChars } from '../ui';
+
+const ORDER_KEY = ['mouth', 'esophagus', 'stomach', 'small', 'large', 'anus'] as const;
+const ORDER_LABEL: Record<string, string> = { mouth: '입', esophagus: '식도', stomach: '위', small: '소장', large: '대장', anus: '항문' };
+const SHUFFLED = ['small', 'mouth', 'large', 'stomach', 'anus', 'esophagus'];
+
+/* ---------- 1. 소화관 순서 ---------- */
+function StepOrder() {
+  const { records, save } = useStudent();
+  const saved = [...records].reverse().find(r => r.kind === 'order');
+  const [picked, setPicked] = useState<string[]>(saved?.payload.picked ?? []);
+  const [reason, setReason] = useState<string>(saved?.payload.reason ?? '');
+  const [checked, setChecked] = useState(!!saved);
+  const [done, setDone] = useState(!!saved);
+  const all = picked.length === 6;
+  const correct = picked.every((k, i) => k === ORDER_KEY[i]);
+
+  async function submit() {
+    if (!correct) return;
+    if (!minChars(reason, 15)) return;
+    await save('order', { picked, reason, correct, tries: (saved?.payload?.tries ?? 0) + 1 });
+    setDone(true);
+  }
+  function retry() { setPicked([]); setChecked(false); }
+
+  return (
+    <div className="card">
+      <h3>1단계 · 음식물이 지나가는 순서</h3>
+      <p>기관을 <b>음식물이 지나가는 순서대로</b> 클릭하세요.</p>
+      <div className="row">
+        {SHUFFLED.map(k => (
+          <button key={k} className="ghost" disabled={picked.includes(k) || checked} onClick={() => setPicked([...picked, k])}>{ORDER_LABEL[k]}</button>
+        ))}
+      </div>
+      <p>내가 고른 순서: {picked.length ? picked.map(k => ORDER_LABEL[k]).join(' → ') : '(없음)'}</p>
+      {all && !checked && <button onClick={() => setChecked(true)}>확인</button>}
+      {checked && (
+        <div className={correct ? 'ok' : 'bad'}>
+          {correct ? '✔ 순서가 맞습니다! 소장 → 대장 순서까지 정확합니다.' : '✘ 순서가 맞지 않습니다. 다시 배열해 보세요.'}
+          {!correct && <div><button className="ghost" onClick={retry}>다시 하기</button></div>}
+        </div>
+      )}
+      {correct && !done && (
+        <>
+          <div className="note">쓸개와 이자는 소화관을 지나지 않지만 소화액을 보내는 <b>소화 보조 기관</b>입니다.</div>
+          <label>소장이 소화관에서 가장 긴 까닭은 무엇일까요? (15자 이상)</label>
+          <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="예: 영양소가 최종적으로 분해되고 흡수되는 시간을 충분히 갖기 위해서…" />
+          <button disabled={!minChars(reason, 15)} onClick={submit}>제출</button>
+        </>
+      )}
+      {done && <p className="ok">제출 완료</p>}
+    </div>
+  );
+}
+
+/* ---------- 2. 영양소별 소화 예측 → 시뮬레이션 ---------- */
+function Molecule({ n }: { n: Nutrient }) {
+  const c = n === 'starch' ? '#c9a227' : n === 'protein' ? '#c0392b' : '#2e86c1';
+  return <svg width={60} height={30}><circle cx={15} cy={15} r={12} fill={c} /><circle cx={35} cy={15} r={12} fill={c} opacity={0.8} /><circle cx={52} cy={15} r={7} fill={c} opacity={0.6} /></svg>;
+}
+function StageBar({ n, organ }: { n: Nutrient; organ: Organ }) {
+  const row = tractProfile(n).find(r => r.organ === organ)!;
+  const bar = (label: string, v: number, color: string) => (
+    <div className="row" style={{ margin: '4px 0' }}>
+      <span style={{ width: 230 }}>{label}</span>
+      <div style={{ flex: 1, background: '#e7eeea', height: 18, borderRadius: 9 }}>
+        <div style={{ width: `${v * 100}%`, background: color, height: 18, borderRadius: 9 }} />
+      </div>
+      <span style={{ width: 48, textAlign: 'right' }}>{Math.round(v * 100)}%</span>
+    </div>
+  );
+  const labels: Record<Nutrient, [string, string, string]> = {
+    starch: ['녹말(큰 분자)', '엿당(중간)', '포도당(최종)'],
+    protein: ['단백질(큰 분자)', '펩타이드(중간)', '아미노산(최종)'],
+    fat: ['지방(큰 방울)', '작은 지방 알갱이(쓸개즙)', '지방산+모노글리세리드(최종)'],
+  };
+  return (
+    <div>
+      {bar(labels[n][0], row.big, '#c9a227')}
+      {bar(labels[n][1], row.mid, '#e67e22')}
+      {bar(labels[n][2], row.end, '#27ae60')}
+    </div>
+  );
+}
+
+function StepTract() {
+  const { records, save } = useStudent();
+  const savedPred = [...records].reverse().find(r => r.kind === 'predict_tract');
+  const savedExp = [...records].reverse().find(r => r.kind === 'explain_tract');
+  const [grid, setGrid] = useState<Record<string, boolean>>(savedPred?.payload.grid ?? {});
+  const [why, setWhy] = useState<string>(savedPred?.payload.why ?? '');
+  const [predDone, setPredDone] = useState(!!savedPred);
+  const [simStep, setSimStep] = useState<Record<Nutrient, Organ | 'none'>>({ starch: 'none', protein: 'none', fat: 'none' });
+  const [simmed, setSimmed] = useState(!!savedExp);
+  const [explain, setExplain] = useState(savedExp?.payload.explain ?? '');
+  const [expDone, setExpDone] = useState(!!savedExp);
+
+  const key = (n: Nutrient, o: Organ) => `${n}:${o}`;
+  const allFilled = NUTRIENTS.every(n => ORGANS.every(o => key(n, o) in grid));
+
+  async function submitPred() {
+    await save('predict_tract', { grid, why });
+    setPredDone(true);
+  }
+  function runOrgan(o: Organ) {
+    setSimStep({ starch: o, protein: o, fat: o });
+  }
+  const mismatches = NUTRIENTS.flatMap(n => ORGANS.filter(o => (grid[key(n, o)] ?? false) !== DIGESTS[n][o]).map(o => ({ n, o })));
+  const correctCount = 9 - mismatches.length;
+
+  return (
+    <>
+      <div className="card">
+        <h3>2단계 · 어디에서 어떤 영양소가 소화될까? (예측)</h3>
+        <p>소화 효소가 작용한다고 생각하는 칸을 <b>모두</b> 선택한 뒤, 가장 확신하는 예측 하나의 이유를 쓰세요. 예측을 제출해야 시뮬레이션이 열립니다.</p>
+        <table>
+          <thead><tr><th></th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
+          <tbody>
+            {NUTRIENTS.map(n => (
+              <tr key={n}><th>{NUTRIENT_LABEL[n]}</th>
+                {ORGANS.map(o => {
+                  const on = !!grid[key(n, o)];
+                  return <td key={o} className={`cell ${on ? 'on' : ''}`} onClick={() => !predDone && setGrid({ ...grid, [key(n, o)]: !on })}>{on ? '소화됨' : '—'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!predDone ? (
+          <>
+            <label>가장 확신하는 예측 하나와 그 이유 (15자 이상)</label>
+            <textarea value={why} onChange={e => setWhy(e.target.value)} placeholder="예: 단백질은 위에서 펩신이 작용한다고 생각한다. 왜냐하면…" />
+            <button disabled={!allFilled || !minChars(why, 15)} onClick={submitPred}>예측 제출하고 시뮬레이션 열기</button>
+            {!allFilled && <p className="small">9칸을 모두 선택하세요. 소화되지 않는다고 생각하면 그대로 두면 됩니다.</p>}
+          </>
+        ) : <p className="ok">예측이 저장되었습니다. 수정할 수 없으니 시뮬레이션 결과와 비교해 보세요.</p>}
+      </div>
+
+      {predDone && (
+        <div className="card">
+          <h3>3단계 · 소화관 시뮬레이션</h3>
+          <p>기관을 하나씩 통과시키며 영양소가 어떻게 변하는지 관찰하세요.</p>
+          <div className="row">
+            {ORGANS.map(o => <button key={o} className="ghost" onClick={() => runOrgan(o)}>{ORGAN_LABEL[o]} 통과</button>)}
+            {NUTRIENTS.every(n => simStep[n] === 'small') && <button className="ghost" onClick={() => setSimmed(true)}>관찰 마치기</button>}
+          </div>
+          {NUTRIENTS.map(n => (
+            <div key={n} className="card" style={{ background: '#fbfdfc' }}>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <b><Molecule n={n} /> {NUTRIENT_LABEL[n]}</b>
+                <span className="chip">{simStep[n] === 'none' ? '아직 통과 전' : `${ORGAN_LABEL[simStep[n] as Organ]} 통과 후`}</span>
+              </div>
+              {simStep[n] !== 'none' && (
+                <>
+                  <StageBar n={n} organ={simStep[n] as Organ} />
+                  {FACTS[n][simStep[n] as Organ]
+                    ? <div className="note"><b>{FACTS[n][simStep[n] as Organ]!.agent}</b> → {FACTS[n][simStep[n] as Organ]!.change}</div>
+                    : <div className="note">이 기관에서는 {NUTRIENT_LABEL[n]}의 화학적 소화가 일어나지 않습니다.</div>}
+                </>
+              )}
+            </div>
+          ))}
+          {NUTRIENTS.every(n => simStep[n] === 'small') && <p className="small">소장에서 모든 영양소가 최종 산물로 분해되었습니다. 최종 산물은 소장의 융털에서 흡수됩니다.</p>}
+        </div>
+      )}
+
+      {predDone && simmed && (
+        <div className="card">
+          <h3>4단계 · 예측과 비교하기</h3>
+          <p className="ok">예측이 맞은 칸: <b>{correctCount}/9</b></p>
+          <table>
+            <thead><tr><th></th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
+            <tbody>
+              {NUTRIENTS.map(n => (
+                <tr key={n}><th>{NUTRIENT_LABEL[n]}</th>
+                  {ORGANS.map(o => {
+                    const my = !!grid[key(n, o)], real = DIGESTS[n][o];
+                    return <td key={o} className={my === real ? 'ok' : 'bad'}>{my === real ? '일치' : `예측 ${my ? 'O' : 'X'} / 실제 ${real ? 'O' : 'X'}`}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {mismatches.length > 0 && <div className="note">다른 칸: {mismatches.map(m => `${NUTRIENT_LABEL[m.n]}·${ORGAN_LABEL[m.o]}`).join(', ')}</div>}
+          {!expDone ? (
+            <>
+              <label>{mismatches.length ? '예측과 달랐던 칸 하나를 골라, 왜 그렇게 생각했는지와 실제로 어떤 소화액(효소)이 작용하는지 쓰세요. (20자 이상)' : '모두 맞혔습니다! 지방이 입과 위에서 소화되지 않는 까닭을 효소의 관점에서 쓰세요. (20자 이상)'}</label>
+              <textarea value={explain} onChange={e => setExplain(e.target.value)} />
+              <button disabled={!minChars(explain, 20)} onClick={async () => { await save('explain_tract', { explain, correctCount, mismatches }); setExpDone(true); }}>제출</button>
+            </>
+          ) : <p className="ok">제출 완료 · 최종 산물: 녹말→{END_PRODUCT.starch}, 단백질→{END_PRODUCT.protein}, 지방→{END_PRODUCT.fat}</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- 3. 우리 학교 급식에 적용 ---------- */
+function StepMeal() {
+  const { cls, records, save } = useStudent();
+  const saved = [...records].reverse().find(r => r.kind === 'meal');
+  const [predNut, setPredNut] = useState<Record<string, boolean>>(saved?.payload.predNut ?? {});
+  const [predDone, setPredDone] = useState(!!saved);
+  const [pickedName, setPickedName] = useState<string>(saved?.payload.item ?? '');
+  const [startOrgan, setStartOrgan] = useState<Record<string, Organ | ''>>(saved?.payload.startOrgan ?? {});
+  const [mealWhy, setMealWhy] = useState<string>(saved?.payload.nut?.why ?? '');
+  const [finalDone, setFinalDone] = useState(!!saved?.payload?.item && !!saved?.payload?.nut?.why);
+  const [msg, setMsg] = useState('');
+  const items = cls.menu;
+  const item = items.find(m => m.name === pickedName);
+
+  const nutKey = (itemName: string, n: Nutrient) => `${itemName}:${n}`;
+  const toggle = (k: string) => !predDone && setPredNut({ ...predNut, [k]: !predNut[k] });
+
+  async function submitPred() {
+    const cells = items.flatMap(m => NUTRIENTS.map(n => (!!predNut[nutKey(m.name, n)] === m.nutrients.includes(n)) ? 1 : 0));
+    await save('meal', { predNut, item: '', startOrgan: {}, nut: {}, score: cells.filter(Boolean).length, total: cells.length });
+    setPredDone(true); setMsg('영양소 예측이 저장되었습니다. 아래에서 메뉴 하나를 골라 소화 과정을 예측하세요.');
+  }
+  async function submitFinal() {
+    const prev = saved?.payload ?? {};
+    await save('meal', { ...prev, predNut, item: pickedName, startOrgan, nut: { why: mealWhy } });
+    setFinalDone(true);
+  }
+  const allFilled = items.length > 0 && items.every(m => NUTRIENTS.every(n => nutKey(m.name, n) in predNut));
+  const itemNutFilled = !!item && NUTRIENTS.every(n => startOrgan[n]);
+
+  return (
+    <>
+      {!predDone && (
+        <div className="card">
+          <h3>5단계 · 우리 학교 급식 속 영양소 찾기</h3>
+          <p>오늘(또는 최근) 급식 메뉴입니다. 메뉴마다 <b>주된 영양소</b>라고 생각하는 것을 모두 표시하세요.</p>
+          {items.length === 0 && <p className="warn">선생님이 아직 급식 메뉴를 입력하지 않았습니다.</p>}
+          <table>
+            <thead><tr><th>메뉴</th>{NUTRIENTS.map(n => <th key={n}>{NUTRIENT_LABEL[n]}</th>)}</tr></thead>
+            <tbody>
+              {items.map(m => (
+                <tr key={m.name}><th>{m.name}</th>
+                  {NUTRIENTS.map(n => {
+                    const k = nutKey(m.name, n); const on = !!predNut[k];
+                    return <td key={n} className={`cell ${on ? 'on' : ''}`} onClick={() => toggle(k)}>{on ? 'O' : '—'}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button disabled={!allFilled} onClick={submitPred}>영양소 예측 제출</button>
+          {!allFilled && <span className="small"> 모든 메뉴·영양소 칸을 선택하세요.</span>}
+        </div>
+      )}
+      {predDone && (
+        <div className="card">
+          <h3>급식 영양소 예측 결과</h3>
+          <table>
+            <thead><tr><th>메뉴</th>{NUTRIENTS.map(n => <th key={n}>{NUTRIENT_LABEL[n]}</th>)}<th>실제</th></tr></thead>
+            <tbody>
+              {items.map(m => (
+                <tr key={m.name}><th>{m.name}</th>
+                  {NUTRIENTS.map(n => {
+                    const mine = !!predNut[nutKey(m.name, n)], real = m.nutrients.includes(n);
+                    return <td key={n} className={mine === real ? 'ok' : 'bad'}>{mine === real ? '일치' : `내 예측 ${mine ? 'O' : 'X'}`}</td>;
+                  })}
+                  <td>{m.nutrients.map(n => NUTRIENT_LABEL[n]).join(', ') || '해당 없음'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="small">영양소는 한 가지 음식에 여러 개 들어 있을 수 있습니다(예: 고기 → 단백질+지방).</p>
+        </div>
+      )}
+      {predDone && !finalDone && (
+        <div className="card">
+          <h3>6단계 · 급식 메뉴 하나를 골라 소화 과정 예측</h3>
+          <label>메뉴 선택</label>
+          <select value={pickedName} onChange={e => setPickedName(e.target.value)}>
+            <option value="">-- 선택 --</option>
+            {items.map(m => <option key={m.name} value={m.name}>{m.name}</option>)}
+          </select>
+          {item && (
+            <>
+              <p>이 메뉴의 주된 영양소: {item.nutrients.length ? item.nutrients.map(n => <span className="chip" key={n}>{NUTRIENT_LABEL[n]}</span>) : '없음'}</p>
+              {item.nutrients.map(n => {
+                const right = startOrgan[n] ? ORGAN_LABEL[ORGANS.find(o => DIGESTS[n][o])!] : '';
+                const ok = startOrgan[n] === ORGANS.find(o => DIGESTS[n][o]);
+                return (
+                  <div key={n} className="row" style={{ margin: '6px 0' }}>
+                    <span style={{ width: 150 }}>{NUTRIENT_LABEL[n]}</span>
+                    <span>소화가 <b>처음</b> 시작되는 기관:</span>
+                    {ORGANS.map(o => (
+                      <button key={o} className={startOrgan[n] === o ? '' : 'ghost'} onClick={() => setStartOrgan({ ...startOrgan, [n]: o })}>{ORGAN_LABEL[o]}</button>
+                    ))}
+                    {startOrgan[n] && (ok ? <span className="ok">✔ 소화 효소가 작용해요</span> : <span className="bad">✘ 이 기관에는 {NUTRIENT_LABEL[n]}을(를) 분해하는 소화 효소가 없어요</span>)}
+                    {startOrgan[n] && !ok && <span className="small">정답 기관: {right}</span>}
+                  </div>
+                );
+              })}
+              <label>이 급식 메뉴가 소화·흡수되어 우리 몸에서 쓰이는 과정을 한 문장으로 쓰세요. (15자 이상)</label>
+              <textarea value={mealWhy} onChange={e => setMealWhy(e.target.value)} />
+              <button disabled={!itemNutFilled || !item.nutrients.every(n => startOrgan[n] === ORGANS.find(o => DIGESTS[n][o])) || !minChars(mealWhy, 15)} onClick={submitFinal}>최종 제출</button>
+            </>
+          )}
+        </div>
+      )}
+      {finalDone && <div className="card"><p className="ok">✔ 1차시 급식 적용 활동을 모두 마쳤습니다. {msg}</p></div>}
+    </>
+  );
+}
+
+export default function Lesson1() {
+  const { records } = useStudent();
+  const [step, setStep] = useState(0);
+  const steps = ['소화관 순서', '소화 예측·시뮬레이션', '급식 적용'];
+  const flags = [has(records, 'order'), has(records, 'explain_tract'), has(records, 'meal')];
+  return (
+    <>
+      <div className="tabs">
+        {steps.map((s, i) => <button key={s} className={step === i ? 'on' : ''} onClick={() => setStep(i)}>{flags[i] ? '✔ ' : ''}{i + 1}. {s}</button>)}
+      </div>
+      {step === 0 && <StepOrder />}
+      {step === 1 && <StepTract />}
+      {step === 2 && <StepMeal />}
+    </>
+  );
+}
