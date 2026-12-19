@@ -277,7 +277,7 @@ const Q2_OPTIONS = [
   '두 온도 모두 효소가 변성되었다.',
   '두 온도 모두 효소가 변성되지 않고 작용만 느려졌다.',
 ];
-function StepReflect() {
+function StepReflect({ onNext }: { onNext: () => void }) {
   const { records, save } = useStudent();
   const runs = records.filter(r => r.kind === 'sim_run').map(r => r.payload as any);
   const saved = [...records].reverse().find(r => r.kind === 'sim_reflect');
@@ -354,6 +354,10 @@ function StepReflect() {
                 <b>처음 예측한 최적 온도:</b> {predEnz.payload.optTemp}℃ → 실제로 아밀레이스는 사람의 체온과 비슷한 <b>37℃ 부근</b>에서 가장 활발합니다.
               </div>
             )}
+            <div className="note good">
+              <b>3단계 완료!</b> 이제 4단계(실제 실험 설계)로 넘어가세요.{' '}
+              <button className="sm" onClick={onNext}>4단계로 이동</button>
+            </div>
           </>
         )}
     </div>
@@ -450,7 +454,7 @@ export default function Lesson2() {
       </div>
       {step === 0 && <StepPredict />}
       {step === 1 && <StepSim onNext={() => setStep(2)} />}
-      {step === 2 && <StepReflect />}
+      {step === 2 && <StepReflect onNext={() => setStep(3)} />}
       {step === 3 && <StepReal />}
     </>
   );
