@@ -61,7 +61,7 @@ function StepPredict() {
   return (
     <div className="card">
       <h3>1단계 · 실험 설계와 예측 (시뮬레이션 잠김)</h3>
-      <p>우리는 <b>아밀레이스가 녹말을 분해하는 정도</b>를 아이오딘 용액(녹말이 남으면 청람색)과 베네딕트 용액(엿당·포도당이 생기면 황적색)으로 확인합니다.</p>
+      <p>우리는 <b>아밀레이스가 녹말을 분해하는 정도</b>를 아이오딘-아이오딘화 칼륨 용액(녹말이 남으면 청람색)과 베네딕트 용액(엿당·포도당이 생기면 황적색)으로 확인합니다.</p>
       <DetectionLegend />
       <label>이 실험에서 내가 직접 바꿀 변인(독립변인) 하나를 고르세요.</label>
       <div className="row">{ALL_VARS.map(v => <button key={v} className={iv === v ? '' : 'ghost'} disabled={done} onClick={() => setIv(v)}>{VAR_LABEL[v]}</button>)}</div>
@@ -225,7 +225,7 @@ function StepSim({ onNext }: { onNext: () => void }) {
           <div className="card-soft">
             <b>시행 결과</b>
             <div className="row" style={{ margin: '8px 0', alignItems: 'flex-end' }}>
-              <Tube c={reveal.iodine} label="아이오딘" /><Tube c={reveal.benedict} label="베네딕트(가열 후)" />
+              <Tube c={reveal.iodine} label="아이오딘-아이오딘화 칼륨 용액" /><Tube c={reveal.benedict} label="베네딕트(가열 후)" />
             </div>
             <table className="left">
               <tbody>
@@ -247,7 +247,7 @@ function StepSim({ onNext }: { onNext: () => void }) {
                 {condFeedback(reveal.cond, reveal.remaining).map((t, i) => <div key={i} style={{ marginTop: 4 }}>· {t}</div>)}
               </div>
             )}
-            <p className="small">※ 모델 단순화: 녹말이 남아 있으면 아이오딘은 청람색, 분해되어 생긴 엿당이 충분하면 베네딕트 반응은 황적색 쪽으로 변합니다. 반응 시간이 길수록, 조건이 최적에 가까울수록 분해가 더 진행됩니다.</p>
+            <p className="small">※ 모델 단순화: 녹말이 남아 있으면 아이오딘 반응은 청람색, 분해되어 생긴 엿당이 충분하면 베네딕트 반응은 황적색 쪽으로 변합니다. 반응 시간이 길수록, 조건이 최적에 가까울수록 분해가 더 진행됩니다.</p>
           </div>
         )}
       </div>
@@ -323,7 +323,7 @@ function StepReflect() {
           </tbody>
         </table>
       </div>
-      <label>아이오딘 용액을 넣었더니 <b>황갈색</b>이 나왔다. 이것이 뜻하는 것은?</label>
+      <label>아이오딘-아이오딘화 칼륨 용액을 넣었더니 <b>황갈색</b>이 나왔다. 이것이 뜻하는 것은?</label>
       {Q1_OPTIONS.map((t, i) => (
         <button key={i} className={done ? (i === 0 ? 'opt correct' : i === q1 ? 'opt wrong' : 'opt') : (q1 === i ? 'opt sel' : 'opt')} disabled={done} onClick={() => setQ1(i)}>{t}</button>
       ))}
@@ -344,7 +344,7 @@ function StepReflect() {
           <>
             <p className="ok">제출 완료</p>
             <div className={q1 === 0 ? 'note good' : 'note warnbox'}>
-              <b>아이오딘 반응:</b> 녹말이 남아 있으면 청람색, 거의 분해되어 남지 않으면 아이오딘의 황갈색이 나타납니다. {q1 !== 0 && '아이오딘 용액은 원래 황갈색이므로, 황갈색은 녹말이 거의 없다는 뜻입니다.'}
+              <b>아이오딘 반응:</b> 녹말이 남아 있으면 청람색, 거의 분해되어 남지 않으면 아이오딘-아이오딘화 칼륨 용액의 황갈색이 나타납니다. {q1 !== 0 && '아이오딘-아이오딘화 칼륨 용액은 원래 황갈색이므로, 황갈색은 녹말이 거의 없다는 뜻입니다.'}
             </div>
             <div className={q2 === 1 ? 'note good' : 'note warnbox'}>
               <b>온도와 효소:</b> 0℃ 부근의 낮은 온도에서는 효소가 변성되지 않았지만 작용이 매우 느려지고, 70℃ 이상의 높은 온도에서는 효소가 변성되어 작용하지 못합니다. 두 경우 모두 ‘효소가 파괴되었다’고 설명하면 안 됩니다.
@@ -417,9 +417,9 @@ function StepReal() {
           <div key={t.temp} className="card-soft">
             <b>{t.temp}℃</b>
             <div className="row" style={{ alignItems: 'flex-end' }}>
-              <div><label>아이오딘 용액 색</label><select value={t.iodine} onChange={e => upd(i, 'iodine', e.target.value)}><option value="">-- 선택 --</option>{IODINE_COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+              <div><label>아이오딘-아이오딘화 칼륨 용액 색</label><select value={t.iodine} onChange={e => upd(i, 'iodine', e.target.value)}><option value="">-- 선택 --</option>{IODINE_COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
               <div><label>베네딕트 반응 색(가열 후)</label><select value={t.benedict} onChange={e => upd(i, 'benedict', e.target.value)}><option value="">-- 선택 --</option>{BENEDICT_COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
-              {t.iodine && <div className="row"><Tube c={t.iodine} label="아이오딘" />{t.benedict && <Tube c={t.benedict} label="베네딕트" />}</div>}
+              {t.iodine && <div className="row"><Tube c={t.iodine} label="아이오딘-아이오딘화 칼륨 용액" />{t.benedict && <Tube c={t.benedict} label="베네딕트" />}</div>}
             </div>
             <label>관찰한 점 (예: 37℃에서만 황갈색, 70℃ 이상은 청람색 유지)</label>
             <input value={t.obs} onChange={e => upd(i, 'obs', e.target.value)} />

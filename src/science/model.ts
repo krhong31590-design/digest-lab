@@ -79,7 +79,7 @@ export function starchRemaining(c: Cond): number {
   return Math.exp(-rate * c.time);
 }
 
-export const IODINE_COLORS = ['청람색', '청람색(중간)', '옅은 청람색', '황갈색(아이오딘 용액 색)'] as const;
+export const IODINE_COLORS = ['청람색', '청람색(중간)', '옅은 청람색', '황갈색(아이오딘-아이오딘화 칼륨 용액 색)'] as const;
 export const BENEDICT_COLORS = ['푸른색(변화 없음)', '녹색', '노란색', '주황색', '황적색'] as const;
 
 /** 영양소 검출 반응별 표준 양성 색 (중학교 과학) */
@@ -105,10 +105,11 @@ export function benedictColor(s: number): string {
   return BENEDICT_COLORS[4];
 }
 export const COLOR_HEX: Record<string, string> = {
-  '청람색': '#1e3a8a', '청람색(중간)': '#3b5bb5', '옅은 청람색': '#8095cc', '황갈색(아이오딘 용액 색)': '#b8742a',
+  '청람색': '#1e3a8a', '청람색(중간)': '#3b5bb5', '옅은 청람색': '#8095cc', '황갈색(아이오딘-아이오딘화 칼륨 용액 색)': '#b8742a',
   '푸른색(변화 없음)': '#3a7bd5', '녹색': '#5aa469', '노란색': '#d9c93a', '주황색': '#e8862b', '황적색': '#c05621',
   '선홍색': '#e0432f', '보라색': '#7a4ba3',
   // 이전 버전 기록 호환용
+  '황갈색(아이오딘 용액 색)': '#b8742a',
   '진한 청남색': '#1e3a8a', '청남색(중간)': '#3b5bb5', '옅은 청자색': '#8095cc', '황적색(벽돌색)': '#c05621',
 };
 

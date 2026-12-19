@@ -21,7 +21,7 @@ const grid = (yes: string[]): Record<string, boolean> => {
 };
 
 // 실제 실험에서 선택할 수 있는 검출 색 이름 (model.ts의 색 단계와 동일)
-const IO = { dark: '청람색', mid: '청람색(중간)', pale: '옅은 청람색', yellow: '황갈색(아이오딘 용액 색)' };
+const IO = { dark: '청람색', mid: '청람색(중간)', pale: '옅은 청람색', yellow: '황갈색(아이오딘-아이오딘화 칼륨 용액 색)' };
 const BE = { none: '푸른색(변화 없음)', red: '황적색' };
 
 const GROUPS: { code: string; tubes: any[]; note: string }[] = [
