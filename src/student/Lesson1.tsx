@@ -74,7 +74,7 @@ function StepOrder() {
         <>
           <div className="note">쓸개와 이자는 소화관을 지나지 않지만 소화액을 보내는 <b>소화 보조 기관</b>입니다.</div>
           <label>소장이 소화관에서 가장 긴 까닭은 무엇일까요? (15자 이상)</label>
-          <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="예: 영양소가 최종적으로 분해되고 흡수되는 시간을 충분히 갖기 위해서…" />
+          <textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="(힌트: 길다, 충분히, 시간, 흡수)" />
           <button disabled={!minChars(reason, 15)} onClick={submit}>제출</button>
         </>
       )}
