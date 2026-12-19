@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStudent, has } from './context';
+import { useStudent, has, mealDone } from './context';
 import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRODUCT, tractProfile } from '../science/model';
 import type { Nutrient, Organ } from '../science/model';
 import { CELL_FEEDBACK, QUIZ, quizScore } from '../science/content';
@@ -431,7 +431,7 @@ export default function Lesson1() {
   const { records } = useStudent();
   const [step, setStep] = useState(0);
   const steps = ['소화관 순서', '소화 예측·시뮬레이션', '급식 적용', '개념 확인'];
-  const flags = [has(records, 'order'), has(records, 'explain_tract'), has(records, 'meal'), has(records, 'concept_check')];
+  const flags = [has(records, 'order'), has(records, 'explain_tract'), mealDone(records), has(records, 'concept_check')];
   return (
     <>
       <div className="tabs">

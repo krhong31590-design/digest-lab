@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { store } from '../lib/store';
 import type { ClassInfo, Student as Stu, RecordRow, GroupResult } from '../lib/types';
-import { StudentCtx } from './context';
+import { StudentCtx, lesson1Complete } from './context';
 import Lesson1 from './Lesson1';
 import Lesson2 from './Lesson2';
 import Lesson3 from './Lesson3';
@@ -39,6 +39,9 @@ export default function Student({ onExit }: { onExit: () => void }) {
     async reload() { await load(student); },
   } : null, [cls, student, records, groups]);
 
+  const l1Done = lesson1Complete(records);
+  const activeTab: 1 | 2 | 3 = !l1Done ? 1 : tab;
+
   if (!student || !cls || !value) return (
     <div className="card">
       <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
@@ -69,13 +72,14 @@ export default function Student({ onExit }: { onExit: () => void }) {
         <button className="ghost sm" onClick={() => { sessionStorage.removeItem('dl-stu'); setStudent(null); }}>나가기</button>
       </div>
       <div className="tabs">
-        <button className={tab === 1 ? 'on' : ''} onClick={() => setTab(1)}>1차시 소화 과정</button>
-        <button className={tab === 2 ? 'on' : ''} onClick={() => setTab(2)}>2차시 효소 실험</button>
-        <button className={tab === 3 ? 'on' : ''} onClick={() => setTab(3)}>3차시 비교·발표</button>
+        <button className={activeTab === 1 ? 'on' : ''} onClick={() => setTab(1)}>1차시 소화 과정</button>
+        <button className={activeTab === 2 ? 'on' : ''} disabled={!l1Done} title={l1Done ? '' : '1차시 활동 1~4를 모두 마치면 열려요'} onClick={() => setTab(2)}>2차시 효소 실험 {l1Done ? '' : '🔒'}</button>
+        <button className={activeTab === 3 ? 'on' : ''} disabled={!l1Done} title={l1Done ? '' : '1차시 활동 1~4를 모두 마치면 열려요'} onClick={() => setTab(3)}>3차시 비교·발표 {l1Done ? '' : '🔒'}</button>
       </div>
-      {tab === 1 && <Lesson1 />}
-      {tab === 2 && <Lesson2 />}
-      {tab === 3 && <Lesson3 />}
+      {!l1Done && <p className="small" style={{ marginTop: 0 }}>1차시 활동 1~4(순서 · 예측/시뮬레이션 · 급식 적용 · 개념 확인)를 모두 마치면 2·3차시가 열립니다.</p>}
+      {activeTab === 1 && <Lesson1 />}
+      {activeTab === 2 && <Lesson2 />}
+      {activeTab === 3 && <Lesson3 />}
     </StudentCtx.Provider>
   );
 }

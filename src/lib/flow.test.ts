@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { localStore } from './localStore';
 import { buildCsv } from '../teacher/Teacher';
 import { DEFAULT_RUBRIC } from './types';
+import { lesson1Complete } from '../student/context';
 
 const mem: Record<string, string> = {};
 (globalThis as any).localStorage = {
@@ -54,5 +55,13 @@ describe('체험 모드 전체 흐름', () => {
     expect(csv).toContain('김과학'); expect(csv).toContain('수정 메모'); expect(csv).toContain('1모둠');
     expect(csv).toContain('아밀레이스는 37℃ 부근에서 녹말을 가장 잘 분해한다.');
     expect(DEFAULT_RUBRIC).toHaveLength(3);
+  });
+
+  it('1차시 활동 1~4를 모두 마쳐야 2·3차시가 열린다', () => {
+    const mk = (kind: any, payload: any = {}) => ({ id: kind + Math.random(), class_code: '1234', student_id: 's1', kind, payload, published: false, created_at: new Date().toISOString() } as any);
+    let rs = [mk('order'), mk('explain_tract'), mk('meal', { predNut: { a: 'starch' } })];
+    expect(lesson1Complete(rs)).toBe(false); // 급식 최종 제출 전
+    rs = [mk('order'), mk('explain_tract'), mk('meal', { nut: { why: '이유입니다 충분히 길게' } }), mk('concept_check')];
+    expect(lesson1Complete(rs)).toBe(true);
   });
 });
