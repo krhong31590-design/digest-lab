@@ -49,7 +49,7 @@ function Label({ text, x, y, side, color, px, py }: LabelProps) {
 
 export function DigestiveDiagram() {
   return (
-    <svg viewBox="0 0 440 480" role="img" aria-labelledby="digestive-title digestive-desc">
+    <svg viewBox="0 0 440 530" role="img" aria-labelledby="digestive-title digestive-desc">
       <title id="digestive-title">사람의 소화계 구조</title>
       <desc id="digestive-desc">
         입, 식도, 위, 소장, 대장, 항문으로 이어지는 소화관과 침샘, 간, 쓸개, 이자의 위치와 구조를 자세히 나타낸 그림입니다.
@@ -106,22 +106,53 @@ export function DigestiveDiagram() {
         </clipPath>
       </defs>
 
-      {/* 몸 실루엣 */}
+      {/* 몸 실루엣: 머리·목·어깨·팔·허리·다리 상부가 드러나는 사람 형태 */}
       <path
-        d="M220 16 C246 16 264 34 264 60 C264 78 255 93 241 99 L241 112 C276 116 304 130 312 158 L322 250 C328 308 325 374 316 430 C313 446 299 456 277 457 L163 457 C141 456 127 446 124 430 C115 374 112 308 118 250 L128 158 C136 130 164 116 199 112 L199 99 C185 93 176 78 176 60 C176 34 194 16 220 16 Z"
+        d="M204 88 L204 108 C183 112 162 119 148 130 C128 141 112 161 106 185 L98 240 C95 252 95 266 99 278 C102 289 110 296 119 294 C128 292 133 282 134 270 L131 246 L136 203 L141 168 C138 179 134 195 133 213 C132 237 136 259 132 283 C128 307 120 325 118 349 C116 365 114 383 115 401 L117 458 L118 506 C118 514 125 518 138 518 C151 518 160 514 164 507 L176 470 C180 460 188 455 198 454 C207 459 214 464 220 470 C226 464 233 459 242 454 C252 455 260 460 264 470 L276 507 C280 514 289 518 302 518 C315 518 322 514 322 506 L323 458 L325 401 C326 383 324 365 322 349 C320 325 312 307 308 283 C304 259 308 237 307 213 C306 195 302 179 299 168 L304 203 L309 246 L306 270 C307 282 312 292 321 294 C330 296 338 289 341 278 C345 266 345 252 342 240 L334 185 C328 161 312 141 292 130 C278 119 257 112 236 108 L236 88 Z"
         fill="url(#skinGrad)"
         stroke="#cbb7a3"
         strokeWidth={2}
         strokeLinejoin="round"
       />
+
+      {/* 귀 */}
+      <path d="M185 52 C179 49 175 55 176 62 C177 69 181 74 186 72" fill="#fbf3ea" stroke="#cbb7a3" strokeWidth={1.7} strokeLinecap="round" />
+      <path d="M255 52 C261 49 265 55 264 62 C263 69 259 74 254 72" fill="#fbf3ea" stroke="#cbb7a3" strokeWidth={1.7} strokeLinecap="round" />
+
+      {/* 얼굴 */}
+      <path
+        d="M220 17 C242 17 256 33 256 55 C256 72 249 85 237 92 C232 95 226 97 220 97 C214 97 208 95 203 92 C191 85 184 72 184 55 C184 33 198 17 220 17 Z"
+        fill="#fbf3ea"
+        stroke="#cbb7a3"
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+      {/* 머리카락 */}
+      <path
+        d="M183 52 C181 27 198 10 220 10 C242 10 259 27 257 52 C251 38 239 30 220 30 C201 30 189 38 183 52 Z"
+        fill="#b99a82"
+        stroke="#9a7c66"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+      />
+      <path d="M184 50 C181 56 181 63 185 68" fill="none" stroke="#b99a82" strokeWidth={2.2} strokeLinecap="round" />
+      <path d="M256 50 C259 56 259 63 255 68" fill="none" stroke="#b99a82" strokeWidth={2.2} strokeLinecap="round" />
+
       {/* 목·어깨 음영 */}
-      <path d="M192 101 Q220 113 248 101" fill="none" stroke="#d6bfa8" strokeWidth={2} strokeLinecap="round" opacity={0.55} />
-      <path d="M179 126 Q193 135 207 130" fill="none" stroke="#d2bba4" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
-      <path d="M261 126 Q247 135 233 130" fill="none" stroke="#d2bba4" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
+      <path d="M198 101 Q220 111 242 101" fill="none" stroke="#d6bfa8" strokeWidth={2} strokeLinecap="round" opacity={0.55} />
+      <path d="M170 137 Q186 145 201 139" fill="none" stroke="#d2bba4" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
+      <path d="M270 137 Q254 145 239 139" fill="none" stroke="#d2bba4" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
+      {/* 팔꿈치·손가락 힌트 */}
+      <g fill="none" stroke="#d2bba4" strokeWidth={1.3} strokeLinecap="round" opacity={0.55}>
+        <path d="M104 238 Q117 242 130 238" />
+        <path d="M336 238 Q323 242 310 238" />
+        <path d="M104 282 Q111 286 119 287" />
+        <path d="M336 282 Q329 286 321 287" />
+      </g>
 
       {/* 횡격막 위치 힌트 */}
       <path
-        d="M129 180 C151 151 190 139 220 141 C252 139 291 151 311 180"
+        d="M136 180 C156 152 190 141 220 143 C252 141 286 152 304 180"
         fill="none"
         stroke="#cdb49d"
         strokeWidth={1.4}
@@ -131,22 +162,22 @@ export function DigestiveDiagram() {
       />
 
       {/* 입과 목 안쪽 */}
-      <path d="M205 69 Q220 80 235 69 Q220 61 205 69 Z" fill="#a95856" stroke="#8d4b49" strokeWidth={1.4} strokeLinejoin="round" />
-      <path d="M212 72 Q220 78 228 72 Q220 68 212 72 Z" fill="#ea9b97" />
-      <path d="M209 67.5 Q220 65 231 67.5" fill="none" stroke="#fffaf4" strokeWidth={2.2} strokeLinecap="round" />
+      <path d="M205 72 Q220 83 235 72 Q220 64 205 72 Z" fill="#a95856" stroke="#8d4b49" strokeWidth={1.4} strokeLinejoin="round" />
+      <path d="M212 75 Q220 81 228 75 Q220 71 212 75 Z" fill="#ea9b97" />
+      <path d="M209 70.5 Q220 68 231 70.5" fill="none" stroke="#fffaf4" strokeWidth={2.2} strokeLinecap="round" />
 
       {/* 침샘(귀밑샘·턱밑샘 무리) */}
-      <g fill="url(#salivaGrad)" stroke="#9d843c" strokeWidth={1}>
-        <circle cx={184} cy={80} r={5} /><circle cx={190} cy={78} r={4} /><circle cx={187} cy={87} r={4.5} /><circle cx={193} cy={85} r={3.4} />
-        <circle cx={197} cy={95} r={3.8} /><circle cx={203} cy={96} r={3} /><circle cx={201} cy={101} r={3} />
-        <circle cx={256} cy={80} r={5} /><circle cx={250} cy={78} r={4} /><circle cx={253} cy={87} r={4.5} /><circle cx={247} cy={85} r={3.4} />
-        <circle cx={243} cy={95} r={3.8} /><circle cx={237} cy={96} r={3} /><circle cx={239} cy={101} r={3} />
+      <g fill="url(#salivaGrad)" stroke="#9d843c" strokeWidth={0.9}>
+        <circle cx={198} cy={81} r={3.6} /><circle cx={203} cy={83} r={3} /><circle cx={200} cy={87} r={3.2} /><circle cx={205} cy={86} r={2.7} />
+        <circle cx={207} cy={94} r={2.9} /><circle cx={211} cy={97} r={2.4} /><circle cx={208} cy={100} r={2.3} />
+        <circle cx={242} cy={81} r={3.6} /><circle cx={237} cy={83} r={3} /><circle cx={240} cy={87} r={3.2} /><circle cx={235} cy={86} r={2.7} />
+        <circle cx={233} cy={94} r={2.9} /><circle cx={229} cy={97} r={2.4} /><circle cx={232} cy={100} r={2.3} />
       </g>
-      <g fill="none" stroke="#c9ad62" strokeWidth={1.1} strokeLinecap="round" opacity={0.85}>
-        <path d="M191 84 C197 83 203 79 208 75" />
-        <path d="M249 84 C243 83 237 79 232 75" />
-        <path d="M201 98 C205 94 208 91 210 87" />
-        <path d="M239 98 C235 94 232 91 230 87" />
+      <g fill="none" stroke="#c9ad62" strokeWidth={0.9} strokeLinecap="round" opacity={0.85}>
+        <path d="M203 85 C207 82 211 79 214 77" />
+        <path d="M237 85 C233 82 229 79 226 77" />
+        <path d="M209 97 C211 93 213 90 214 87" />
+        <path d="M231 97 C229 93 227 90 226 87" />
       </g>
 
       {/* 이자 */}
@@ -259,7 +290,7 @@ export function DigestiveDiagram() {
       <ellipse cx={222} cy={448} rx={5.2} ry={2.5} fill="#c17b74" stroke="#8f514d" strokeWidth={1.2} />
 
       {/* 기관 라벨 */}
-      <Label text="침샘" x={8} y={76} side="left" color="#d9b84e" px={188} py={84} />
+      <Label text="침샘" x={8} y={82} side="left" color="#d9b84e" px={199} py={83} />
       <Label text="간" x={8} y={150} side="left" color="#cf8474" px={145} py={151} />
       <Label text="쓸개" x={8} y={197} side="left" color="#8fbb6c" px={189} py={198} />
       <Label text="이자" x={8} y={239} side="left" color="#dfc25f" px={231} py={238} />
