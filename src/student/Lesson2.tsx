@@ -295,8 +295,34 @@ function StepReflect() {
   return (
     <div className="card">
       <h3>3단계 · 결과 해석</h3>
-      <label>내 시행 중 녹말이 <b>가장 많이 분해된</b> 시행은?</label>
-      <div className="row">{runs.map(r => <button key={r.n} className={best === r.n ? '' : 'ghost'} disabled={done} onClick={() => setBest(r.n)}>시행 {r.n}</button>)}</div>
+      <label>내 시행 중 녹말이 <b>가장 많이 분해된</b> 시행은? (아래 실험 결과를 보고 고르세요)</label>
+      <div className="tablewrap">
+        <table className="left">
+          <thead>
+            <tr><th>선택</th><th>시행</th><th>조건</th><th>아이오딘</th><th>베네딕트</th><th>남은 녹말</th><th>분해 정도</th></tr>
+          </thead>
+          <tbody>
+            {runs.map(r => (
+              <tr key={r.n} style={best === r.n ? { background: 'var(--pastel-mint)' } : undefined}>
+                <td>
+                  <button className={`sm ${best === r.n ? '' : 'ghost'}`} disabled={done} onClick={() => setBest(r.n)}>
+                    {best === r.n ? '✔ 선택됨' : '선택'}
+                  </button>
+                </td>
+                <td><b>시행 {r.n}</b></td>
+                <td>
+                  {r.cond.temp}℃ · pH {r.cond.ph} · 아밀레이스 {r.cond.enz === 0 ? '없음' : `${r.cond.enz}방울`} · {r.cond.time}분
+                  {r.controlled === false && <div className="warn small">변인 통제 안 됨</div>}
+                </td>
+                <td><Swatch c={r.iodine} />{r.iodine}</td>
+                <td><Swatch c={r.benedict} />{r.benedict}</td>
+                <td><b>{Math.round(r.remaining * 100)}%</b></td>
+                <td>{DEG[r.observed]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <label>아이오딘 용액을 넣었더니 <b>황갈색</b>이 나왔다. 이것이 뜻하는 것은?</label>
       {Q1_OPTIONS.map((t, i) => (
         <button key={i} className={done ? (i === 0 ? 'opt correct' : i === q1 ? 'opt wrong' : 'opt') : (q1 === i ? 'opt sel' : 'opt')} disabled={done} onClick={() => setQ1(i)}>{t}</button>
