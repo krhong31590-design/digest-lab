@@ -121,6 +121,7 @@ function StepTract({ onNext }: { onNext: () => void }) {
   const [grid, setGrid] = useState<Record<string, boolean>>(savedPred?.payload.grid ?? {});
   const [why, setWhy] = useState<string>(savedPred?.payload.why ?? '');
   const [predDone, setPredDone] = useState(!!savedPred);
+  const [editingPred, setEditingPred] = useState(false);
   const [simStep, setSimStep] = useState<Record<Nutrient, Organ | 'none'>>({ starch: 'none', protein: 'none', fat: 'none' });
   const [simmed, setSimmed] = useState(!!savedExp);
   const [explain, setExplain] = useState(savedExp?.payload.explain ?? '');
@@ -133,6 +134,7 @@ function StepTract({ onNext }: { onNext: () => void }) {
   async function submitPred() {
     await save('predict_tract', { grid, why });
     setPredDone(true);
+    setEditingPred(false);
   }
   function runOrgan(o: Organ) {
     setSimStep({ starch: o, protein: o, fat: o });
@@ -161,24 +163,37 @@ function StepTract({ onNext }: { onNext: () => void }) {
                 <tr key={n}><th className="nuthead"><NutrientDoodle nutrient={n} small /><div><b>{NUTRIENT_LABEL[n]}</b><div className="doodle-cap">{DOODLE_CAPTION[n]}</div></div></th>
                   {ORGANS.map(o => {
                     const on = !!grid[key(n, o)];
-                    return <td key={o} className={`cell ${on ? 'on' : ''}`} onClick={() => !predDone && setGrid({ ...grid, [key(n, o)]: !on })}>{on ? '소화됨' : '—'}</td>;
+                    return <td key={o} className={`cell ${on ? 'on' : ''}`} onClick={() => (!predDone || editingPred) && setGrid({ ...grid, [key(n, o)]: !on })}>{on ? '소화됨' : '—'}</td>;
                   })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {!predDone ? (
+        {(!predDone || editingPred) ? (
           <>
+            {editingPred && <div className="note">예측을 수정하고 있어요. 칸을 다시 눌러 고친 뒤 아래 버튼으로 저장하세요.</div>}
             <label>가장 확신하는 예측 하나와 그 이유 (선택 · 쓰면 더 좋아요)</label>
             <textarea value={why} onChange={e => setWhy(e.target.value)} placeholder="예: 단백질은 위에서 펩신이 작용한다고 생각한다. 왜냐하면…" />
-            <button disabled={!allFilled} onClick={submitPred}>예측 제출하고 시뮬레이션 열기</button>
+            <div className="row">
+              <button disabled={!allFilled} onClick={submitPred}>{editingPred ? '수정한 예측 저장' : '예측 제출하고 시뮬레이션 열기'}</button>
+              {editingPred && (
+                <button className="ghost" onClick={() => { setGrid(savedPred?.payload.grid ?? {}); setWhy(savedPred?.payload.why ?? ''); setEditingPred(false); }}>
+                  수정 취소
+                </button>
+              )}
+            </div>
             {!allFilled && <p className="small">아직 선택하지 않은 영양소 줄이 있어요. <b>각 줄마다 한 곳 이상</b> 선택하면 버튼이 활성화됩니다. 소화되지 않는다고 생각하는 칸은 그대로 두세요.</p>}
           </>
-        ) : <p className="ok">예측이 저장되었습니다. 수정할 수 없으니 시뮬레이션 결과와 비교해 보세요.</p>}
+        ) : (
+          <div className="note good">
+            예측이 저장되었습니다. 시뮬레이션 결과와 비교해 보세요.{' '}
+            {!expDone && <button className="ghost sm" onClick={() => setEditingPred(true)}>예측 수정하기</button>}
+          </div>
+        )}
       </div>
 
-      {predDone && (
+      {predDone && !editingPred && (
         <div className="card">
           <h3>3단계 · 소화관 시뮬레이션</h3>
           <p>기관을 하나씩 통과시키며 영양소가 어떻게 변하는지 관찰하세요.</p>
@@ -206,7 +221,7 @@ function StepTract({ onNext }: { onNext: () => void }) {
         </div>
       )}
 
-      {predDone && simmed && (
+      {predDone && !editingPred && simmed && (
         <div className="card">
           <h3>4단계 · 예측과 비교하기</h3>
           <p className="ok">예측이 맞은 칸: <b>{correctCount}/9</b></p>
