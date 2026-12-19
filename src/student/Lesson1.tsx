@@ -321,7 +321,6 @@ function StepMeal({ onNext }: { onNext: () => void }) {
   }
   // 정답과 관계없이 메뉴(행)마다 한 가지 이상 영양소를 고르면 제출할 수 있다.
   const allFilled = items.length > 0 && items.every(m => NUTRIENTS.some(n => !!predNut[nutKey(m.name, n)]));
-  const itemNutFilled = !!item && NUTRIENTS.every(n => startOrgan[n]);
 
   return (
     <>
@@ -416,11 +415,11 @@ function StepMeal({ onNext }: { onNext: () => void }) {
                   </div>
                 );
               })}
-              <label>이 급식 메뉴가 소화·흡수되어 우리 몸에서 쓰이는 과정을 한 문장으로 쓰세요. (15자 이상)</label>
+              <label>이 급식 메뉴가 소화·흡수되어 우리 몸에서 쓰이는 과정을 서술하세요. (15자 이상)</label>
               <textarea value={mealWhy} onChange={e => setMealWhy(e.target.value)} />
-              <button disabled={!itemNutFilled || !minChars(mealWhy, 15)} onClick={submitFinal}>최종 제출</button>
-              {(!minChars(mealWhy, 15) || !itemNutFilled) && (
-                <p className="small">15자 이상 쓰면 최종 제출 버튼이 활성화됩니다. (현재 {mealWhy.trim().length}자{!itemNutFilled ? ' · 영양소마다 소화가 시작되는 기관도 선택하세요' : ''})</p>
+              <button disabled={!minChars(mealWhy, 15)} onClick={submitFinal}>최종 제출</button>
+              {!minChars(mealWhy, 15) && (
+                <p className="small">15자 이상 쓰면 최종 제출 버튼이 활성화됩니다. (현재 {mealWhy.trim().length}자)</p>
               )}
             </>
           )}
