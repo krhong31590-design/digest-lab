@@ -81,7 +81,7 @@ function StepPredict() {
 }
 
 /* ---------- 2. 가상 실험실 ---------- */
-function StepSim() {
+function StepSim({ onNext }: { onNext: () => void }) {
   const { records, save } = useStudent();
   const runs = useMemo(() => records.filter(r => r.kind === 'sim_run').map(r => r.payload as any), [records]);
   const predEnz = [...records].reverse().find(r => r.kind === 'predict_enzyme');
@@ -187,7 +187,12 @@ function StepSim() {
               {!predEnz && <span className="small">1단계에서 예측(가설)을 먼저 제출하세요.</span>}
             </div>
           </>
-        ) : <p className="warn">시행 횟수를 모두 사용했습니다. 아래 결과를 해석하세요.</p>}
+        ) : (
+          <div className="note good">
+            <b>시행을 {MAX_RUNS}회 모두 마쳤습니다.</b> 이제 시행 결과를 해석해 보세요.{' '}
+            <button className="sm" onClick={onNext}>결과 해석으로 넘어가기</button>
+          </div>
+        )}
         {loading && (
           <div className="card-soft sim-loading">
             <div className="flask-scene" aria-hidden="true">
@@ -418,7 +423,7 @@ export default function Lesson2() {
         {steps.map((s, i) => <button key={s} className={step === i ? 'on' : ''} onClick={() => setStep(i)}>{flags[i] ? '✔ ' : ''}{i + 1}. {s}{i === 1 ? ` (${simCount}/${MAX_RUNS})` : ''}</button>)}
       </div>
       {step === 0 && <StepPredict />}
-      {step === 1 && <StepSim />}
+      {step === 1 && <StepSim onNext={() => setStep(2)} />}
       {step === 2 && <StepReflect />}
       {step === 3 && <StepReal />}
     </>
