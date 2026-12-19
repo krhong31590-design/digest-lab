@@ -50,7 +50,8 @@ function StepOrder({ onNext }: { onNext: () => void }) {
           <figcaption>
             <b>사람의 소화계</b>
             소화관: 입 → 식도 → 위 → 소장 → 대장 → 항문<br />
-            소화 보조 기관: 침샘 · 간 · 쓸개 · 이자
+            소화 보조 기관: 침샘 · 간 · 쓸개 · 이자<br />
+            <span className="small">※ 실제 기관의 모양과 위치를 교육용으로 단순화한 그림입니다.</span>
           </figcaption>
         </figure>
         <div className="order-main">
