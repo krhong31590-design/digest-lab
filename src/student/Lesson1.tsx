@@ -20,6 +20,16 @@ function StepOrder() {
   const [done, setDone] = useState(!!saved);
   const all = picked.length === 6;
   const correct = picked.every((k, i) => k === ORDER_KEY[i]);
+  const locked = done || (checked && correct);
+
+  function toggle(k: string) {
+    if (locked) return;
+    setChecked(false);
+    if (picked.includes(k)) setPicked(picked.filter(x => x !== k));
+    else if (picked.length < 6) setPicked([...picked, k]);
+  }
+  function remove(k: string) { if (!locked) { setChecked(false); setPicked(picked.filter(x => x !== k)); } }
+  function clearAll() { if (!locked) { setChecked(false); setPicked([]); } }
 
   async function submit() {
     if (!correct) return;
@@ -32,18 +42,32 @@ function StepOrder() {
   return (
     <div className="card">
       <h3>1단계 · 음식물이 지나가는 순서</h3>
-      <p>기관을 <b>음식물이 지나가는 순서대로</b> 클릭하세요.</p>
+      <p>기관을 <b>음식물이 지나가는 순서대로</b> 클릭하세요. 잘못 눌렀다면 <b>다시 눌러 취소</b>하거나 아래에서 고친 뒤 다시 고르면 됩니다.</p>
       <div className="row">
-        {SHUFFLED.map(k => (
-          <button key={k} className="ghost" disabled={picked.includes(k) || checked} onClick={() => setPicked([...picked, k])}>{ORDER_LABEL[k]}</button>
-        ))}
+        {SHUFFLED.map(k => {
+          const order = picked.indexOf(k);
+          return (
+            <button key={k} className={order >= 0 ? '' : 'ghost'} disabled={locked || (picked.length === 6 && order < 0)} onClick={() => toggle(k)}>
+              {order >= 0 ? `${order + 1}. ${ORDER_LABEL[k]} ✓` : ORDER_LABEL[k]}
+            </button>
+          );
+        })}
       </div>
       <p>내가 고른 순서: {picked.length ? picked.map(k => ORDER_LABEL[k]).join(' → ') : '(없음)'}</p>
+      {picked.length > 0 && !locked && (
+        <div className="row" style={{ marginBottom: 8 }}>
+          <span className="small">고친 순서:</span>
+          {picked.map((k, i) => (
+            <button key={k} className="ghost sm" onClick={() => remove(k)} title="눌러서 빼기">{i + 1}. {ORDER_LABEL[k]} ×</button>
+          ))}
+          <button className="ghost sm" onClick={clearAll}>전체 지우기</button>
+        </div>
+      )}
       {all && !checked && <button onClick={() => setChecked(true)}>확인</button>}
       {checked && (
         <div className={correct ? 'ok' : 'bad'}>
-          {correct ? '✔ 순서가 맞습니다! 소장 → 대장 순서까지 정확합니다.' : '✘ 순서가 맞지 않습니다. 다시 배열해 보세요.'}
-          {!correct && <div><button className="ghost" onClick={retry}>다시 하기</button></div>}
+          {correct ? '✔ 순서가 맞습니다! 소장 → 대장 순서까지 정확합니다.' : '✘ 순서가 맞지 않습니다. 위 기관을 눌러 빼거나 고친 순서에서 ×를 눌러 다시 배열해 보세요.'}
+          {!correct && <div><button className="ghost" onClick={retry}>전체 지우고 다시 하기</button></div>}
         </div>
       )}
       {correct && !done && (
