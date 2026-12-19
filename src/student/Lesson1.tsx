@@ -3,6 +3,7 @@ import { useStudent, has } from './context';
 import { NUTRIENTS, ORGANS, NUTRIENT_LABEL, ORGAN_LABEL, DIGESTS, FACTS, END_PRODUCT, tractProfile } from '../science/model';
 import type { Nutrient, Organ } from '../science/model';
 import { CELL_FEEDBACK, QUIZ, quizScore } from '../science/content';
+import { NutrientDoodle, DOODLE_CAPTION } from '../science/doodles';
 import { minChars } from '../ui';
 
 const ORDER_KEY = ['mouth', 'esophagus', 'stomach', 'small', 'large', 'anus'] as const;
@@ -59,10 +60,6 @@ function StepOrder() {
 }
 
 /* ---------- 2. 영양소별 소화 예측 → 시뮬레이션 ---------- */
-function Molecule({ n }: { n: Nutrient }) {
-  const c = n === 'starch' ? '#c9a227' : n === 'protein' ? '#c0392b' : '#2e86c1';
-  return <svg width={60} height={30}><circle cx={15} cy={15} r={12} fill={c} /><circle cx={35} cy={15} r={12} fill={c} opacity={0.8} /><circle cx={52} cy={15} r={7} fill={c} opacity={0.6} /></svg>;
-}
 function StageBar({ n, organ }: { n: Nutrient; organ: Organ }) {
   const row = tractProfile(n).find(r => r.organ === organ)!;
   const bar = (label: string, v: number, color: string) => (
@@ -77,7 +74,7 @@ function StageBar({ n, organ }: { n: Nutrient; organ: Organ }) {
   const labels: Record<Nutrient, [string, string, string]> = {
     starch: ['녹말(큰 분자)', '엿당(중간)', '포도당(최종)'],
     protein: ['단백질(큰 분자)', '펩타이드(중간)', '아미노산(최종)'],
-    fat: ['지방(큰 방울)', '작은 지방 알갱이(쓸개즙)', '지방산+모노글리세리드(최종)'],
+    fat: ['지방(글리세롤+지방산 3개)', '작은 지방 알갱이(쓸개즙)', '지방산+모노글리세리드(최종)'],
   };
   return (
     <div>
@@ -101,7 +98,8 @@ function StepTract() {
   const [expDone, setExpDone] = useState(!!savedExp);
 
   const key = (n: Nutrient, o: Organ) => `${n}:${o}`;
-  const allFilled = NUTRIENTS.every(n => ORGANS.every(o => key(n, o) in grid));
+  // 정답과 달라도 괜찮다: 영양소(행)마다 한 곳 이상만 선택하면 제출할 수 있다.
+  const allFilled = NUTRIENTS.every(n => ORGANS.some(o => !!grid[key(n, o)]));
 
   async function submitPred() {
     await save('predict_tract', { grid, why });
@@ -117,26 +115,36 @@ function StepTract() {
     <>
       <div className="card">
         <h3>2단계 · 어디에서 어떤 영양소가 소화될까? (예측)</h3>
-        <p>소화 효소가 작용한다고 생각하는 칸을 <b>모두</b> 선택한 뒤, 가장 확신하는 예측 하나의 이유를 쓰세요. 예측을 제출해야 시뮬레이션이 열립니다.</p>
-        <table>
-          <thead><tr><th></th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
-          <tbody>
-            {NUTRIENTS.map(n => (
-              <tr key={n}><th>{NUTRIENT_LABEL[n]}</th>
-                {ORGANS.map(o => {
-                  const on = !!grid[key(n, o)];
-                  return <td key={o} className={`cell ${on ? 'on' : ''}`} onClick={() => !predDone && setGrid({ ...grid, [key(n, o)]: !on })}>{on ? '소화됨' : '—'}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p>소화 효소가 작용한다고 생각하는 칸을 선택하세요. 정답과 달라도 괜찮습니다. <b>녹말·단백질·지방 각 줄마다 한 곳 이상</b> 고르면 예측을 저장하고 시뮬레이션 결과와 비교할 수 있어요.</p>
+        <div className="doodle-key">
+          {NUTRIENTS.map(n => (
+            <div key={n} className="doodle-key-item">
+              <NutrientDoodle nutrient={n} small />
+              <div><b>{NUTRIENT_LABEL[n]}</b><div className="doodle-cap">{DOODLE_CAPTION[n]}</div></div>
+            </div>
+          ))}
+        </div>
+        <div className="tablewrap">
+          <table>
+            <thead><tr><th>영양소</th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
+            <tbody>
+              {NUTRIENTS.map(n => (
+                <tr key={n}><th className="nuthead"><NutrientDoodle nutrient={n} small /><div><b>{NUTRIENT_LABEL[n]}</b><div className="doodle-cap">{DOODLE_CAPTION[n]}</div></div></th>
+                  {ORGANS.map(o => {
+                    const on = !!grid[key(n, o)];
+                    return <td key={o} className={`cell ${on ? 'on' : ''}`} onClick={() => !predDone && setGrid({ ...grid, [key(n, o)]: !on })}>{on ? '소화됨' : '—'}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!predDone ? (
           <>
-            <label>가장 확신하는 예측 하나와 그 이유 (15자 이상)</label>
+            <label>가장 확신하는 예측 하나와 그 이유 (선택 · 쓰면 더 좋아요)</label>
             <textarea value={why} onChange={e => setWhy(e.target.value)} placeholder="예: 단백질은 위에서 펩신이 작용한다고 생각한다. 왜냐하면…" />
-            <button disabled={!allFilled || !minChars(why, 15)} onClick={submitPred}>예측 제출하고 시뮬레이션 열기</button>
-            {!allFilled && <p className="small">9칸을 모두 선택하세요. 소화되지 않는다고 생각하면 그대로 두면 됩니다.</p>}
+            <button disabled={!allFilled} onClick={submitPred}>예측 제출하고 시뮬레이션 열기</button>
+            {!allFilled && <p className="small">아직 선택하지 않은 영양소 줄이 있어요. <b>각 줄마다 한 곳 이상</b> 선택하면 버튼이 활성화됩니다. 소화되지 않는다고 생각하는 칸은 그대로 두세요.</p>}
           </>
         ) : <p className="ok">예측이 저장되었습니다. 수정할 수 없으니 시뮬레이션 결과와 비교해 보세요.</p>}
       </div>
@@ -152,7 +160,7 @@ function StepTract() {
           {NUTRIENTS.map(n => (
             <div key={n} className="card-soft">
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <b><Molecule n={n} /> {NUTRIENT_LABEL[n]}</b>
+                <span className="row" style={{ gap: 8 }}><NutrientDoodle nutrient={n} small /><span><b>{NUTRIENT_LABEL[n]}</b><span className="doodle-cap"> · {DOODLE_CAPTION[n]}</span></span></span>
                 <span className="chip">{simStep[n] === 'none' ? '아직 통과 전' : `${ORGAN_LABEL[simStep[n] as Organ]} 통과 후`}</span>
               </div>
               {simStep[n] !== 'none' && (
@@ -173,11 +181,12 @@ function StepTract() {
         <div className="card">
           <h3>4단계 · 예측과 비교하기</h3>
           <p className="ok">예측이 맞은 칸: <b>{correctCount}/9</b></p>
+          <div className="tablewrap">
           <table>
-            <thead><tr><th></th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
+            <thead><tr><th>영양소</th>{ORGANS.map(o => <th key={o}>{ORGAN_LABEL[o]}</th>)}</tr></thead>
             <tbody>
               {NUTRIENTS.map(n => (
-                <tr key={n}><th>{NUTRIENT_LABEL[n]}</th>
+                <tr key={n}><th className="nuthead"><NutrientDoodle nutrient={n} small /><div><b>{NUTRIENT_LABEL[n]}</b></div></th>
                   {ORGANS.map(o => {
                     const my = !!grid[key(n, o)], real = DIGESTS[n][o];
                     return <td key={o} className={my === real ? 'ok' : 'bad'}>{my === real ? '일치' : `예측 ${my ? 'O' : 'X'} / 실제 ${real ? 'O' : 'X'}`}</td>;
@@ -186,6 +195,7 @@ function StepTract() {
               ))}
             </tbody>
           </table>
+          </div>
           {mismatches.length > 0 && (
             <div className="note warnbox">
               <b>내 예측과 달랐던 칸을 짚어 봅시다</b>

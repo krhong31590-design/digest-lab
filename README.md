@@ -15,8 +15,9 @@
 
 ## 디자인
 
-- [getdesign.md](https://getdesign.md)의 공개 디자인 분석 문서 중 **Notion DESIGN.md**를 받아(`DESIGN.md` 참고) 그 **light** 토큰을 적용했습니다: 따뜻한 회색 캔버스(`#f6f5f4`), 흰 카드 + 얇은 헤어라인(`#e6e6e6`), 단일 구조 강조색 파랑(`#0075de`), 알약형 기본 버튼, 4px 입력창·8~12px 카드 라운드, 과한 그림자 대신 은은한 레이어 그림자, 스티커 색은 장식 전용.
-- 글꼴은 **Pretendard**(가변 글꼴, jsDelivr CDN)를 사용합니다. 오프라인 등 CDN이 막히면 시스템 글꼴로 자연스럽게 대체됩니다. `index.html`에서 불러옵니다.
+- **Threads** 디자인 지침을 적용했습니다: 순수 흰 캔버스, 검정 텍스트와 헤어라인(`#dbdbdb`) 구분, 기본 버튼은 검정 채움 1종, 파랑(`#0095f6`)은 링크·태그·선택 포커스에만, 패널·타일은 16~24px 라운드, 카드에는 그림자 대신 헤어라인.
+- 글꼴은 Threads 지침대로 시스템 글꼴 스택(`system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, …`)을 사용합니다. 15px 본문, 21px 줄 간격, 굵기로 위계를 만듭니다.
+- 영양소 기본 구조는 [doodles.tsx](src/science/doodles.tsx)의 손그림(두들) SVG 모형으로 표시합니다: 녹말=포도당이 이어진 구조, 단백질=아미노산이 길게 이어져 접힌 구조, 지방=글리세롤+지방산 3개. 실제 분자 구조를 단순화한 교육용 모형이라는 설명을 함께 넣어 오개념을 막습니다.
 - 스타일 토큰과 공통 클래스는 [`src/style.css`](src/style.css)에 모여 있습니다.
 
 ## 교사 기능 (`교사 화면`)
@@ -138,11 +139,11 @@ src/
   App.tsx                 첫 화면(역할 선택·수업 흐름·안내문)
   student/                학생 화면 (Lesson1·2·3)
   teacher/Teacher.tsx     교사 화면 (로그인·대시보드·포트폴리오·승인·편집·CSV·개념 확인·시뮬레이션 검토·운영)
-  style.css               Notion DESIGN.md 기반 light 테마 + Pretendard
+  style.css               Threads 디자인 테마(흰 캔버스·헤어라인·검정 버튼·시스템 글꼴)
 supabase/schema.sql       테이블 + RLS 정책
 docs/lesson-plan.md       수업 설계안
 docs/student-guide.md     학생 안내문(배부용)
-DESIGN.md                 getdesign.md에서 받은 Notion 디자인 분석 문서
+DESIGN.md                 초기 디자인 참고 문서(현재 테마는 Threads 지침 적용)
 ```
 
 ## 과학적 범위와 한계
